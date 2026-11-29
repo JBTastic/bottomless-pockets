@@ -14,7 +14,8 @@ java/   Fabric-Mod (Gradle)
 rust/   Horizon-Mod (cargo), kommt in Phase 2
 ```
 
-Ein Branch `main`; Releases getrennt per Tag (`java-v1.0.0`, `rust-v1.0.0`).
+Ein Branch `main`. Ein gemeinsames Release-Tag `vX.Y.Z` pro Release; jeder Release enthält die
+Fabric-Jar und, sobald es sie gibt, die Horizon-Mod (`.hmod`).
 
 Status: Planung, noch kein Code.
 
