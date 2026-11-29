@@ -1,0 +1,19 @@
+# Gradle / Loom
+.gradle/
+build/
+out/
+run/
+runs/
+*.class
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+# Rust (Phase 2, Branch rust)
+target/
+# OS
+.DS_Store
