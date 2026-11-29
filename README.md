@@ -1,4 +1,4 @@
-# survival-infinite-inventory (Arbeitsname)
+# Bottomless Pockets
 
 Ein unendliches Zusatzinventar für Survival, als Seitenleiste an jedem Container-Bildschirm.
 

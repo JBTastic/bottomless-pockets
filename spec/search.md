@@ -30,7 +30,7 @@ Leere Eingabe = alles.
 ## Regeln für Auto-Einlagern (genau)
 
 Regeln wirken dauerhaft im Hintergrund auf dem Server. Deshalb wird **genau** verglichen,
-nicht per Teilstring (Vorschlag F16b, noch nicht endgültig).
+nicht per Teilstring (Entscheidung F16b).
 
 | Regel | Passt, wenn … |
 |---|---|
@@ -40,9 +40,20 @@ nicht per Teilstring (Vorschlag F16b, noch nicht endgültig).
 | `@ns` | Namespace ist genau `ns` |
 | enthält `*` | Wildcard-Muster trifft (siehe oben) |
 | `$…`, `-…`, Leerzeichen | **ungültig** (Fehlermeldung beim Hinzufügen) |
-| `!regel` | Ausnahme, nur falls F16 so entschieden wird |
+| `!regel` | Ausnahme (siehe unten); `!` allein, `!!…` und `!` vor ungültiger Regel sind ungültig |
 
-Modus (global pro Spieler und Welt): **Whitelist** = eingelagert wird, was eine Regel trifft.
-**Blacklist** = eingelagert wird, was keine Regel trifft.
+### Regelliste und Modus
+
+Ein Item ist **gelistet**, wenn es mindestens eine normale Regel trifft **und** keine
+`!`-Ausnahme. Der Modus gilt global pro Spieler und Welt:
+
+- **Whitelist:** eingelagert wird, was gelistet ist.
+- **Blacklist:** eingelagert wird, was **nicht** gelistet ist.
+
+Beispiele: Whitelist `*_planks` + `!oak_planks` = alle Bretter außer Eiche.
+Blacklist `@minecraft` + `!#planks` = alles aus Mods plus Vanilla-Bretter.
+Eine Liste nur aus Ausnahmen listet nichts.
 
 Ein als Geister-Item hinzugefügtes Item wird intern zur Regel mit seiner genauen ID.
+Regeln vergleichen nur die ID, keine Datenkomponenten: `!oak_planks` trifft auch
+umbenannte Eichenbretter.
