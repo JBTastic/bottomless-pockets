@@ -1,59 +1,59 @@
-# Spezifikation: Suche und Auto-Einlagern-Regeln
+# Specification: search and auto-store rules
 
-Gilt für die Java- und die Rust-Version. Testfälle: [search.json](search.json).
-Beide Implementierungen müssen alle Fälle bestehen.
+Applies to the Java and the Rust version. Test cases: [search.json](search.json).
+Both implementations must pass all cases.
 
-## Gemeinsame Grundlagen
+## Common basics
 
-- Jedes Item hat eine **ID** `namespace:pfad` (z. B. `minecraft:oak_planks`), einen
-  **Anzeigenamen** (in der Client-Sprache; ein umbenanntes Item hat seinen eigenen Namen),
-  eine Liste von **Tags** (`namespace:pfad`) und **Tooltip-Zeilen** (inkl. Verzauberungen).
-- Groß-/Kleinschreibung spielt nie eine Rolle.
-- Wildcard `*` steht für beliebig viele Zeichen (auch keine). Ein Wildcard-Muster muss das
-  **ganze** Ziel treffen. Enthält das Muster `:`, wird gegen die volle ID geprüft,
-  sonst nur gegen den Pfad.
+- Every item has an **ID** `namespace:path` (e.g. `minecraft:oak_planks`), a
+  **display name** (in the client language; a renamed item has its own name),
+  a list of **tags** (`namespace:path`) and **tooltip lines** (incl. enchantments).
+- Case never matters.
+- The wildcard `*` stands for any number of characters (including none). A wildcard pattern must match the
+  **whole** target. If the pattern contains `:`, it is checked against the full ID,
+  otherwise only against the path.
 
-## Suche (großzügig)
+## Search (lenient)
 
-Die Eingabe wird an Leerzeichen getrennt. **Alle** Begriffe müssen passen (UND).
-Leere Eingabe = alles.
+The input is split at spaces. **All** terms must match (AND).
+Empty input = everything.
 
-| Begriff | Passt, wenn … |
+| Term | Matches if … |
 |---|---|
-| `text` | Anzeigename **oder** ID-Pfad `text` enthält |
-| `@text` | Namespace `text` enthält (`@crea` → Create) |
-| `#text` | irgendein Tag `text` enthält (`#plank` → `minecraft:planks`) |
-| enthält `*` | Wildcard-Muster trifft (siehe oben) |
-| `$text` | irgendeine Tooltip-Zeile `text` enthält (nur Client) |
-| `-begriff` | `begriff` (beliebiger Typ oben) **nicht** passt |
+| `text` | display name **or** ID path contains `text` |
+| `@text` | namespace contains `text` (`@crea` → Create) |
+| `#text` | any tag contains `text` (`#plank` → `minecraft:planks`) |
+| contains `*` | wildcard pattern matches (see above) |
+| `$text` | any tooltip line contains `text` (client only) |
+| `-term` | `term` (any type above) does **not** match |
 
-## Regeln für Auto-Einlagern (genau)
+## Auto-store rules (exact)
 
-Regeln wirken dauerhaft im Hintergrund auf dem Server. Deshalb wird **genau** verglichen,
-nicht per Teilstring (Entscheidung F16b).
+Rules act permanently in the background on the server. That is why they are compared **exactly**,
+not by substring (decision F16b).
 
-| Regel | Passt, wenn … |
+| Rule | Matches if … |
 |---|---|
-| `ns:pfad` | ID ist genau diese |
-| `pfad` | wie `minecraft:pfad` |
-| `#ns:pfad` / `#pfad` | Item hat genau diesen Tag (ohne Namespace: `minecraft`) |
-| `@ns` | Namespace ist genau `ns` |
-| enthält `*` | Wildcard-Muster trifft (siehe oben) |
-| `$…`, `-…`, Leerzeichen | **ungültig** (Fehlermeldung beim Hinzufügen) |
-| `!regel` | Ausnahme (siehe unten); `!` allein, `!!…` und `!` vor ungültiger Regel sind ungültig |
+| `ns:path` | ID is exactly this |
+| `path` | same as `minecraft:path` |
+| `#ns:path` / `#path` | item has exactly this tag (without namespace: `minecraft`) |
+| `@ns` | namespace is exactly `ns` |
+| contains `*` | wildcard pattern matches (see above) |
+| `$…`, `-…`, spaces | **invalid** (error message when adding) |
+| `!rule` | exception (see below); `!` alone, `!!…` and `!` before an invalid rule are invalid |
 
-### Regelliste und Modus
+### Rule list and mode
 
-Ein Item ist **gelistet**, wenn es mindestens eine normale Regel trifft **und** keine
-`!`-Ausnahme. Der Modus gilt global pro Spieler und Welt:
+An item is **listed** if it matches at least one normal rule **and** no
+`!` exception. The mode applies globally per player and world:
 
-- **Whitelist:** eingelagert wird, was gelistet ist.
-- **Blacklist:** eingelagert wird, was **nicht** gelistet ist.
+- **Whitelist:** what is listed gets stored.
+- **Blacklist:** what is **not** listed gets stored.
 
-Beispiele: Whitelist `*_planks` + `!oak_planks` = alle Bretter außer Eiche.
-Blacklist `@minecraft` + `!#planks` = alles aus Mods plus Vanilla-Bretter.
-Eine Liste nur aus Ausnahmen listet nichts.
+Examples: whitelist `*_planks` + `!oak_planks` = all planks except oak.
+Blacklist `@minecraft` + `!#planks` = everything from mods plus vanilla planks.
+A list consisting only of exceptions lists nothing.
 
-Ein als Geister-Item hinzugefügtes Item wird intern zur Regel mit seiner genauen ID.
-Regeln vergleichen nur die ID, keine Datenkomponenten: `!oak_planks` trifft auch
-umbenannte Eichenbretter.
+An item added as a ghost item internally becomes a rule with its exact ID.
+Rules only compare the ID, not data components: `!oak_planks` also matches
+renamed oak planks.

@@ -1,5 +1,5 @@
 {
-  "description": "Testfaelle fuer Suche und Auto-Einlagern-Regeln, siehe search.md. 'expect' = Schluessel aus 'items', Reihenfolge egal. 'rulesets' = Regelliste + Modus; 'store' = Items, die automatisch eingelagert werden.",
+  "description": "Test cases for search and auto-store rules, see search.md. 'expect' = keys from 'items', order does not matter. 'rulesets' = rule list + mode; 'store' = items that are stored automatically.",
   "items": {
     "oak_planks": {
       "id": "minecraft:oak_planks",
@@ -247,7 +247,7 @@
       ]
     },
     {
-      "query": "gibtesnicht",
+      "query": "doesnotexist",
       "expect": []
     }
   ],

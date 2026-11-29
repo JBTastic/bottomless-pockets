@@ -13,7 +13,7 @@ runs/
 .project
 .settings/
 bin/
-# Rust (Phase 2, Ordner rust/)
+# Rust (phase 2, folder rust/)
 target/
 # OS
 .DS_Store

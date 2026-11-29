@@ -1,35 +1,35 @@
 # Bottomless Pockets
 
-Ein unendliches Zusatzinventar für Survival, als Seitenleiste an jedem Container-Bildschirm.
+An infinite extra inventory for survival, shown as a sidebar on every container screen.
 
-- **Phase 1:** Java-Mod für Minecraft 26.3, nur Fabric (Ordner `java/`).
-- **Phase 2 (später):** Rust-Port für den Horizon-Launcher (Ordner `rust/`).
+- **Phase 1:** Java mod for Minecraft 26.3, Fabric only (folder `java/`).
+- **Phase 2 (later):** Rust port for the Horizon launcher (folder `rust/`).
 
-## Aufbau
+## Layout
 
 ```
-docs/   Plan, Fragen, Konzept (für beide Versionen)
-spec/   gemeinsame Testfälle (JSON), gegen die Java- und Rust-Tests laufen
-java/   Fabric-Mod (Gradle)
-rust/   Horizon-Mod (cargo), kommt in Phase 2
+docs/   plan, questions, concept (for both versions)
+spec/   shared test cases (JSON) that the Java and Rust tests run against
+java/   Fabric mod (Gradle)
+rust/   Horizon mod (cargo), coming in phase 2
 ```
 
-Ein Branch `main`. Ein gemeinsames Release-Tag `vX.Y.Z` pro Release; jeder Release enthält die
-Fabric-Jar und, sobald es sie gibt, die Horizon-Mod (`.hmod`).
+A single branch `main`. One shared release tag `vX.Y.Z` per release; every release contains the
+Fabric jar and, once it exists, the Horizon mod (`.hmod`).
 
-Status: Planung, noch kein Code.
+Status: planning, no code yet.
 
-- [docs/PLAN.md](docs/PLAN.md): Feature-Umfang, Architektur, Meilensteine
-- [docs/FRAGEN.md](docs/FRAGEN.md): offene Entscheidungen
-- [docs/REFERENZEN.md](docs/REFERENZEN.md): Features der Referenz-Mods (am Quellcode geprüft)
-- [docs/TESTEN.md](docs/TESTEN.md): automatisches Testen (Fabric und Horizon)
+- [docs/PLAN.md](docs/PLAN.md): feature scope, architecture, milestones
+- [docs/QUESTIONS.md](docs/QUESTIONS.md): open decisions
+- [docs/REFERENCES.md](docs/REFERENCES.md): features of the reference mods (checked against the source code)
+- [docs/TESTING.md](docs/TESTING.md): automated testing (Fabric and Horizon)
 
 ## Credits
 
-Ideen (und ggf. später Code-Teile) aus
-[Endless Inventory](https://github.com/kwwsyk/Endless-Inventory) von Kay_Zhang
-(MIT, Copyright (c) 2025 Endless Inventory project). Übernommene Teile werden
-mit Herkunft und Lizenztext gekennzeichnet.
+Ideas (and possibly code parts later) from
+[Endless Inventory](https://github.com/kwwsyk/Endless-Inventory) by Kay_Zhang
+(MIT, Copyright (c) 2025 Endless Inventory project). Adopted parts will be
+marked with their origin and license text.
 
-Weitere Inspiration: [Infinite Inventory Enhanced](https://github.com/robsterad/infinite-inventory-mod)
-von robsterad (nur Ideen, kein Code übernommen, da die Lizenzangaben widersprüchlich sind).
+Further inspiration: [Infinite Inventory Enhanced](https://github.com/robsterad/infinite-inventory-mod)
+by robsterad (ideas only, no code adopted, because the license information is contradictory).
