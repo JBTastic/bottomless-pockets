@@ -81,6 +81,18 @@ public final class Sidebar {
 	private String lastQuery;
 	private Tab lastTab;
 
+	private static volatile Sidebar current;
+
+	/** Screen area the sidebar covers, so item-list mods (JEI) can move out of the way. */
+	public static List<net.minecraft.client.renderer.Rect2i> exclusionAreas() {
+		Sidebar s = current;
+		if (s == null || !s.active() || Minecraft.getInstance().gui.screen() != s.screen) {
+			return List.of();
+		}
+		return List.of(new net.minecraft.client.renderer.Rect2i(s.panelX(), s.top, s.panelWidth(),
+				s.collapsed ? 24 : s.height));
+	}
+
 	private Sidebar(AbstractContainerScreen<?> screen) {
 		this.screen = screen;
 		this.access = (AbstractContainerScreenAccessor) screen;
@@ -130,10 +142,18 @@ public final class Sidebar {
 		Screens.getWidgets(screen).addAll(widgets);
 		placeWidgets();
 
+		current = this;
+		ScreenEvents.remove(screen).register(s -> {
+			if (current == this) {
+				current = null;
+			}
+		});
 		ScreenEvents.afterBackground(screen).register((s, g, mx, my, d) -> renderBackground(g));
 		ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> renderForeground(g, mx, my));
 		ScreenEvents.afterTick(screen).register(s -> placeWidgets());
 		ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> onClick(e));
+		// releasing the mouse over the sidebar with an item on the cursor must not throw it out
+		ScreenMouseEvents.allowMouseRelease(screen).register((s, e) -> !inside(e.x(), e.y()) || isOverWidget(e.x(), e.y()));
 		ScreenMouseEvents.allowMouseScroll(screen).register((s, x, y, h, v) -> onScroll(x, y, v));
 		ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> onKey(e));
 	}
@@ -327,7 +347,8 @@ public final class Sidebar {
 			int cx = gx + (i % layout.columns()) * CELL + 1;
 			int cy = gridTop() + (i / layout.columns()) * CELL + 1;
 			g.item(e.stack(), cx, cy);
-			g.itemDecorations(font, e.stack(), cx, cy, AmountFormat.compact(e.amount()));
+			g.itemDecorations(font, e.stack(), cx, cy, "");
+			drawAmount(g, font, AmountFormat.compact(e.amount()), cx, cy);
 		}
 		int hovered = entryAt(mx, my);
 		if (hovered >= 0) {
@@ -349,6 +370,15 @@ public final class Sidebar {
 			g.text(font, Component.translatable(sync.entries().isEmpty() ? "bottomless_pockets.empty"
 					: "bottomless_pockets.no_match"), gx + 2, gridTop() + 5, 0xFF8B8B8B, false);
 		}
+	}
+
+	/** Amount at 3/4 size in the bottom right corner of the cell, so 4 characters fit. */
+	private static void drawAmount(GuiGraphicsExtractor g, Font font, String text, int x, int y) {
+		g.pose().pushMatrix();
+		g.pose().translate(x + 17, y + 17);
+		g.pose().scale(0.75f, 0.75f);
+		g.text(font, text, -font.width(text), -8, 0xFFFFFFFF, true);
+		g.pose().popMatrix();
 	}
 
 	private void renderRules(GuiGraphicsExtractor g, Font font, Payloads.Sync sync, int mx, int my) {
@@ -401,13 +431,19 @@ public final class Sidebar {
 		if (!active()) {
 			return true;
 		}
-		for (AbstractWidget w : widgets) {
-			if (w.visible && w.isMouseOver(mx, my)) {
-				return true; // the screen gives the click to the widget
+		if (search.visible && search.isMouseOver(mx, my)) {
+			screen.setFocused(search);
+			search.setFocused(true);
+			return true;
+		}
+		if (search.isFocused()) {
+			search.setFocused(false);
+			if (screen.getFocused() == search) {
+				screen.setFocused(null);
 			}
 		}
-		if (search.isFocused() && !search.isMouseOver(mx, my)) {
-			search.setFocused(false);
+		if (isOverWidget(mx, my)) {
+			return true; // the screen gives the click to the widget
 		}
 		if (inside(mx, my)) {
 			if (!collapsed) {
@@ -432,6 +468,15 @@ public final class Sidebar {
 			}
 		}
 		return true;
+	}
+
+	private boolean isOverWidget(double mx, double my) {
+		for (AbstractWidget w : widgets) {
+			if (w.visible && w.isMouseOver(mx, my)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void clickPanel(MouseButtonEvent e) {

@@ -103,6 +103,44 @@ public class SidebarClientGameTest implements FabricClientGameTest {
 			click(context, hotbar, InputConstants.MOUSE_BUTTON_LEFT);
 			context.getInput().releaseControl();
 			check(stored(world, Items.GRAVEL) == 20, "Ctrl+click stored the slot, was " + stored(world, Items.GRAVEL));
+
+			// Auto-store tab: an item put in becomes a rule, the player keeps it; typed rules with Enter
+			world.getServer().runOnServer(s -> {
+				ServerPlayer p = player(s);
+				var d = PocketManager.get(p);
+				d.setRules(io.github.jbtastic.bottomlesspockets.core.RuleList.EMPTY_WHITELIST);
+				d.setView(d.sort(), d.reversed(), io.github.jbtastic.bottomlesspockets.core.Tab.AUTO_STORE);
+				p.containerMenu.setCarried(new ItemStack(Items.OAK_LOG, 3));
+				p.containerMenu.broadcastChanges();
+				PocketManager.markSync(p);
+			});
+			context.waitTicks(5);
+			click(context, first, InputConstants.MOUSE_BUTTON_LEFT);
+			check(world.getServer().computeOnServer(s -> PocketManager.get(player(s)).rules().texts())
+					.equals(java.util.List.of("minecraft:oak_log")), "ghost item became a rule");
+			check(world.getServer().computeOnServer(s -> player(s).containerMenu.getCarried().getCount()) == 3,
+					"player keeps the ghost item");
+			world.getServer().runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.getInventory().add(p.containerMenu.getCarried());
+				p.containerMenu.setCarried(ItemStack.EMPTY);
+				p.containerMenu.broadcastChanges();
+			});
+			context.waitTicks(3);
+			click(context, context.computeOnClient(mc -> Sidebar.searchCenter(screen)), InputConstants.MOUSE_BUTTON_LEFT);
+			context.getInput().pressKey(InputConstants.KEY_END);
+			for (int i = 0; i < 10; i++) {
+				context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+			}
+			context.getInput().typeChars("*_planks");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.getInput().typeChars("!oak_planks");
+			context.getInput().pressKey(InputConstants.KEY_RETURN);
+			context.waitTicks(5);
+			check(world.getServer().computeOnServer(s -> PocketManager.get(player(s)).rules().texts())
+					.equals(java.util.List.of("minecraft:oak_log", "*_planks", "!oak_planks")),
+					"typed rules added: " + world.getServer().computeOnServer(s -> PocketManager.get(player(s)).rules().texts()));
+			context.takeScreenshot("bottomless-pockets-auto-store");
 			context.setScreen(() -> null);
 		}
 	}

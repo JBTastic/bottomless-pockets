@@ -16,14 +16,16 @@
 	"entrypoints": {
 		"main": ["io.github.jbtastic.bottomlesspockets.BottomlessPockets"],
 		"client": ["io.github.jbtastic.bottomlesspockets.client.BottomlessPocketsClient"],
-		"modmenu": ["io.github.jbtastic.bottomlesspockets.client.BottomlessPocketsModMenu"]
+		"modmenu": ["io.github.jbtastic.bottomlesspockets.client.BottomlessPocketsModMenu"],
+		"jei_mod_plugin": ["io.github.jbtastic.bottomlesspockets.client.compat.JeiCompat"]
 	},
 	"mixins": [
 		"bottomless_pockets.mixins.json",
 		{"config": "bottomless_pockets.client.mixins.json", "environment": "client"}
 	],
 	"suggests": {
-		"modmenu": "*"
+		"modmenu": "*",
+		"jei": "*"
 	},
 	"depends": {
 		"fabricloader": ">=0.20.1",
