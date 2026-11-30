@@ -11,6 +11,9 @@ on:
 
 permissions:
   contents: write
+  # build provenance (gh attestation verify)
+  id-token: write
+  attestations: write
 
 jobs:
   # Both Horizon packages, built like in build.yml (cargo-horizon-mod from the mirror at the
@@ -153,14 +156,52 @@ jobs:
         with:
           name: horizon-hmods
           path: horizon-dist
+      - name: Release files and checksums
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p release-files
+          cp "java/build/libs/bottomless-pockets-fabric-$VERSION+mc$MC.jar" \
+            "horizon-dist/bottomless-pockets-horizon-wasm-$VERSION+mc$MC.hmod" \
+            "horizon-dist/bottomless-pockets-horizon-native-$VERSION+mc$MC.hmod" release-files/
+          (cd release-files && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      # Signed proof that the files were built here, from this tag (`gh attestation verify`).
+      # GitHub offers it for public repositories only.
+      - name: Build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release-files/*.jar
+            release-files/*.hmod
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          PRIVATE: ${{ github.event.repository.private }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" "java/build/libs/bottomless-pockets-fabric-$VERSION+mc$MC.jar" \
-            "horizon-dist/bottomless-pockets-horizon-wasm-$VERSION+mc$MC.hmod" \
-            "horizon-dist/bottomless-pockets-horizon-native-$VERSION+mc$MC.hmod" \
+          REPO="${GITHUB_REPOSITORY}"
+          {
+            echo
+            echo "### Verify your download"
+            echo
+            echo "Official files come only from this page, \`github.com/$REPO/releases\`. Their SHA-256 checksums"
+            echo "(also in \`SHA256SUMS.txt\` and next to each file on this page):"
+            echo
+            echo '```'
+            cat release-files/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "- One file: \`sha256sum <file>\` (Linux), \`shasum -a 256 <file>\` (macOS) or"
+            echo "  \`Get-FileHash <file> -Algorithm SHA256\` (Windows PowerShell) must print the checksum above."
+            echo "- All files plus \`SHA256SUMS.txt\` in one folder: \`sha256sum -c SHA256SUMS.txt\` must print \`OK\` for each."
+            if [ "$PRIVATE" != "true" ]; then
+              echo "- Proof of origin (GitHub CLI): \`gh attestation verify <file> --repo $REPO\` must print"
+              echo "  \`✓ Verification succeeded!\` for \`$REPO\` and \`.github/workflows/release.yml\` at \`refs/tags/$GITHUB_REF_NAME\`."
+              echo "  A checksum only shows the file is the one listed here; the attestation shows it was built by this"
+              echo "  repository's release workflow from this tag."
+            fi
+          } >> release-notes.md
+          gh release create "$GITHUB_REF_NAME" release-files/* \
             --title "Bottomless Pockets $VERSION for Minecraft $MC" \
             --notes-file release-notes.md \
             --latest
