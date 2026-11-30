@@ -176,10 +176,10 @@ If the Horizon job cannot run in CI, build the `.hmod` files by hand
 (`HORIZON_SDK_BASE=https://horizon-mirror.nikitagrimm.de horizon/build.sh`) and attach them:
 `gh release upload vX.Y.Z horizon/dist/*.hmod`.
 
-
 Every release also gets `SHA256SUMS.txt` and, while the repository is public, a build provenance
 attestation (`gh attestation verify <file> --repo JBTastic/bottomless-pockets`). The release notes explain both to
 players under "Verify your download".
+
 ## Bugs and pull requests
 
 - **Bugs:** open an issue with the mod version and file (Fabric jar, Horizon wasm or native),
