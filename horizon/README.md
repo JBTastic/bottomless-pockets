@@ -1,0 +1,123 @@
+# Bottomless Pockets for Horizon
+
+A port of the Fabric mod in [`../java`](../java) to [Horizon](https://github.com/rdbtCVS/horizon),
+the Rust reimplementation of Minecraft, for **Minecraft 26.3**, pinned to Horizon build
+`f1bb66f353cf67f2aa4665293fc75c8d91186fc7`. One source tree builds two packages:
+
+| Package | Folder | What's inside | Installed into |
+|---|---|---|---|
+| **WebAssembly** (recommended for players) | `wasm/` | `mod.wasm`, built here, plus its sources | `horizon-mods/`, then enabled in `horizon-mods.txt` |
+| **Native** | `native/` | Rust sources; the launcher compiles them against the game | `horizon-native-mods/`, built by the launcher |
+
+A package carries native code or WebAssembly, never both, hence two packages. They behave the same
+except where the save files go (see the list of differences below).
+
+## Layout
+
+```
+native/                the native package (a Horizon mod project) and the only copy of the code
+  horizon-mod.toml     id bottomless_pockets, [native] pins
+  Cargo.toml, .lock    depends on horizon-mod-api only (the pinned SDK in .horizon/sdk/)
+  src/core/            the game-independent core: a verbatim copy of ../rust/core/src
+                       (config_codec.rs excepted, see below); a test keeps them identical
+  src/*.rs             the mod: server, actions, commands, payloads, save files, client
+  assets/              language files (the Java mod's)
+wasm/                  manifests of the wasm package; build.sh copies native/src and assets in
+build.sh               packs both into dist/
+```
+
+Why a copy of the core and not a dependency: a native package must build from its own folder.
+The launcher refuses paths leaving the mod, linked paths, git dependencies and `[patch]`, and the
+packer refuses any `.rs` or `.toml` outside `src/` (so no second crate inside the package either).
+A crates.io dependency would need a launcher lock (`horizon-launcher native-lock`), and `rust/core`
+needs `serde`'s derive, while the SDK's own `serde_json` cannot be mixed with a mod-built one. So
+`src/core/` is a copy; only `config_codec.rs` differs (it writes the JSON by hand with the SDK's
+re-exported `serde_json`). The test `tests::core_sync` fails as soon as the copy and `rust/core`
+drift apart, and `tests::config_spec` runs `spec/config.json` against the changed file.
+
+## Build, test, package
+
+```sh
+export HORIZON_SDK_BASE=https://horizon-mirror.nikitagrimm.de
+cd native
+cargo horizon-mod build        # fetches the SDK into .horizon/sdk and packs the native .hmod
+cargo test                     # host tests: FakeHost, dispatch_<hook>, spec files
+cargo clippy --all-targets -- -D warnings
+cd .. && ./build.sh            # both packages into dist/
+```
+
+`build.sh` writes
+
+- `dist/bottomless-pockets-<version>-mc26.3-horizon-native.hmod`: the sources and assets; packing
+  compiles nothing. The real compile against the game happens in the launcher.
+- `dist/bottomless-pockets-<version>-mc26.3-horizon-wasm.hmod`: built in
+  `target/wasm-package/` (copy of `native/src` and `assets` beside `wasm/`'s manifests) with
+  `cargo horizon-mod build --wasm`, which installs the pinned toolchain (Rust 1.99.1 with
+  `rust-src`, wasm32) through rustup. The tool's own output is
+  `target/wasm-package/target/horizon-mod/bottomless_pockets.hmod`.
+
+`cargo horizon-mod check <file.hmod>` runs the registry's package checks on either file.
+
+### Tests
+
+`cargo test` in `native/` (host tests, no game):
+
+- `actions::tests`: take, take half, take into the inventory, store carried, store slot (never
+  result slots), store matching (Ctrl+double-click), store the main hand, limits, blacklist,
+  auto-store rules and "inventory full", the pickup paths. Against a fake player (`PlayerSide`).
+- `hook_tests`: the hooks as the game calls them (`with_mods` + `dispatch_register_commands`,
+  `dispatch_run_mod_command`, `dispatch_register_configs`, `dispatch_config_loading`) on
+  `mod_api::testing::FakeHost`: every `/pockets` command and its replies, admin give/take/clear,
+  logout saves and login loads the same data.
+- `server::tests`, `pocket_data`, `nbt_file::tests`: save files (gzip of a named NBT root, read
+  back from real gzip streams with fixed and dynamic Huffman blocks), broken files kept aside,
+  only changed data saved.
+- `net::tests`: every payload round-trips; enum values are their Java ordinals.
+- `client::geometry`, `client::sidebar::tests`: sidebar placement, hit testing, scrolling, widgets
+  per tab, collapsed panel, drawing through a recording `DrawContext`, notices.
+- `tests`: the core copy equals `rust/core`, `spec/config.json`, language files equal Java's.
+
+What the fake host cannot run: real menus, cursors, item tags, tooltips and fonts. Those paths are
+written against the API and type-checked, but only run in the game.
+
+## Install
+
+- **WebAssembly:** put `bottomless-pockets-…-horizon-wasm.hmod` into `horizon-mods/` and enable it
+  in `horizon-mods.txt` (or on the Mods page).
+- **Native:** put `bottomless-pockets-…-horizon-native.hmod` into `horizon-native-mods/` and build
+  it in the launcher (it asks for permission to compile native code).
+
+Like the Fabric mod it is needed on the client and the server (singleplayer: just once).
+Clients or servers without it can still connect; the sidebar then stays hidden.
+
+## Differences from the Fabric mod
+
+Everything else (storage, limits, rules, tabs, sorting, search, sidebar, auto-store, commands,
+config keys, save data, packets' fields and order, language files) follows the Java mod.
+
+| Area | Fabric | Horizon | Why |
+|---|---|---|---|
+| Config screen | YACL screen, Mod Menu button | none; edit `config/bottomless_pockets.json` (written with the defaults on first start) | no YACL/Mod Menu; the game reloads the file when it changes, so edits apply without a restart |
+| Excluded screens | Java class names | menu type ids (`minecraft:furnace`, `minecraft:generic_9x3`, `minecraft:inventory` for your own inventory) | the API names screens by menu type, not class |
+| Save file location (wasm only) | `<world>/data/bottomless_pockets/<uuid>.dat` | wasm: `<world>/horizon-mod-data/bottomless_pockets/<uuid>.dat`; native: the Java path | wasm has no file system, only the save's mod data folder. Native also reads the wasm location when the Java file is missing, so switching from wasm to native keeps the data |
+| Save file compression | deflate | gzip with stored (uncompressed) blocks; reads compressed files | the SDK has no compressor and a crate needs a launcher lock; Java reads these files |
+| Item stacks in packets | `ItemStack.STREAM_CODEC` | the stack's NBT (vanilla codec form) as bytes | payload codecs never see the game; only matters for a Fabric peer, which cannot connect to Horizon anyway |
+| Pickup into the pockets | mixin around `Inventory.add` | rules: after vanilla's add, the stored items come back out of the inventory in the same tick; full inventory: the part that did not fit (partial-pickup hook), or the whole stack before the pickup when nothing fits | Horizon has hooks before the touch and after the add, not around it |
+| Full inventory, singleplayer host | everything stored | stored when part of the stack fits; when nothing fits the items stay on the ground | the pre-pickup hook cannot read the stack for the player of an integrated server |
+| Everything stored before a pickup | pickup animation and statistic | the item entity is removed, no animation or statistic | the hook can only remove the entity |
+| Crafting table, merchant, anvil and other workstations | take/store work | the sidebar shows, but take, store and Ctrl+click do nothing | the API gives no menu handle for these (`container_menu` is `None`) |
+| Result slots | `ResultSlot`, `FurnaceResultSlot`, `MerchantResultSlot`, `ResultContainer` | crafting result backing, or a slot that takes nothing in (`mayPlace` false) | no slot classes in the API |
+| Search `#tag` | any part of a tag name (`#plank`) | whole tag names (`#planks`, `#minecraft:planks`) | the API cannot list an item's tags, only test one; rules (`#tag`) match exactly anyway |
+| `$tooltip` search, tooltips | all tooltip lines | the item's standard lines, without other mods' additions | the API's tooltip read |
+| P key message | overlay message from the client | action-bar message from the server | the client API has no overlay message |
+| Sidebar requests | sent at once | sent on the next client tick (≤ 50 ms) | input hooks get a read-only host |
+| Sidebar widgets | vanilla `EditBox` and `Button` | Horizon's widget set (vanilla sprites); tooltips and the search hint drawn by the mod | a mod cannot add vanilla widgets to a vanilla screen |
+| JEI | JEI plugin | the screen exclusion-area hook, which every item-list mod on Horizon reads | |
+| Commands | Brigadier; errors as command failures; results usable by `/execute store` | usages with typed arguments; errors as red feedback; no result value | the command API |
+| Item names in command replies | translated on the server | the item's `item_name`/`custom_name` component, translated by the client | the server has no language |
+| Admin inventory view | live chest view, every click works | left/right click swaps the cursor with the slot, Shift+click moves the stack to your inventory; refreshed every 10 ticks; no drag, number keys or double-click; your own inventory in that view does not react | clicks in a mod-opened menu move nothing; the mod moves items itself |
+| Log messages | SLF4J | standard error | no logger in the API |
+
+Not checked in the game: nothing here has run inside Horizon yet. The native package was not
+compiled by the launcher (`horizon-launcher native-build`), only type-checked and tested on the
+host against the pinned SDK crate; the wasm package was built with the pinned toolchain.
