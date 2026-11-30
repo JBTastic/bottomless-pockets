@@ -103,16 +103,21 @@ jobs:
           NIGHTLY="$(curl -fsSL "$HORIZON_SDK_BASE/sdk-$HORIZON_SHA/sdk.json" | jq -r '.build.nightly // ("nightly-" + .build.date)' || true)"
           if [ -n "$NIGHTLY" ] && [ "$(curl -fsSL "$HORIZON_SDK_BASE/$NIGHTLY/sdk.json" | jq -r '.build.commit' || true)" = "$HORIZON_SHA" ]; then
             HORIZON_BUILD="$NIGHTLY ($HORIZON_BUILD)"
+            HORIZON_TAG="$NIGHTLY, \`${HORIZON_SHA:0:7}\`"
+            HORIZON_ROW="$NIGHTLY (\`${HORIZON_SHA:0:7}\`)"
+          else
+            HORIZON_TAG="\`${HORIZON_SHA:0:7}\`"
+            HORIZON_ROW="$HORIZON_TAG"
           fi
           echo "MC=$MC" >> "$GITHUB_ENV"
           {
-            echo "**Minecraft $MC** · Fabric and Horizon"
+            echo "**Minecraft $MC** · Fabric and Horizon ($HORIZON_TAG)"
             echo
             echo "| File | For |"
             echo "|---|---|"
             echo "| \`bottomless-pockets-fabric-$VERSION+mc$MC.jar\` | Minecraft $MC, Fabric (Java edition) |"
-            echo "| \`bottomless-pockets-horizon-wasm-$VERSION+mc$MC.hmod\` | [Horizon](https://github.com/rdbtCVS/horizon) $MC, WebAssembly (recommended for Horizon): into \`horizon-mods/\`, enable in \`horizon-mods.txt\` |"
-            echo "| \`bottomless-pockets-horizon-native-$VERSION+mc$MC.hmod\` | Horizon $MC, native: into \`horizon-native-mods/\`, built by the Horizon launcher |"
+            echo "| \`bottomless-pockets-horizon-wasm-$VERSION+mc$MC.hmod\` | [Horizon](https://github.com/rdbtCVS/horizon) $MC, build $HORIZON_ROW or newer, WebAssembly (recommended for Horizon): into \`horizon-mods/\`, enable in \`horizon-mods.txt\` |"
+            echo "| \`bottomless-pockets-horizon-native-$VERSION+mc$MC.hmod\` | Horizon $MC, build $HORIZON_ROW or newer, native: into \`horizon-native-mods/\`, built by the Horizon launcher |"
             echo
             echo "**Horizon build: $HORIZON_BUILD.** The \`.hmod\` files are made and tested for this build."
             echo "Newer Horizon builds usually work too; older ones are not supported."
