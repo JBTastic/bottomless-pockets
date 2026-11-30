@@ -4,7 +4,7 @@ All notable changes. Versions follow [semantic versioning](https://semver.org); 
 release says which Minecraft version it is for and, for the Horizon files, which Horizon build
 they are made and tested for (newer builds usually work, older ones are not supported).
 
-## [1.1.0] - unreleased
+## [1.1.0] - 2026-11-30
 
 Minecraft **26.3**: Fabric (Java edition) and Horizon.
 Horizon build: nightly-2026-11-22 (`f1bb66f`).

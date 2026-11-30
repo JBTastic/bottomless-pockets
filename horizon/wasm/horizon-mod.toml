@@ -1,6 +1,6 @@
 id = "bottomless_pockets"
 name = "Bottomless Pockets"
-version = "1.0.0"
+version = "1.1.0"
 description = "An infinite extra inventory for survival, shown as a sidebar on every container screen. WebAssembly build of the Fabric mod Bottomless Pockets."
 authors = ["JBTastic"]
 # The WebAssembly build of ../native: the same src/ and assets/, copied in by ../build.sh, built to mod.wasm by

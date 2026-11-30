@@ -33,7 +33,8 @@ Every release has three files. Pick the one for your game:
 
 | Mod version | Minecraft | Horizon build | Download |
 |---|---|---|---|
-| **1.0.0** (latest) | 26.3 | nightly-2026-11-22 (`f1bb66f`) | [v1.0.0](../../releases/tag/v1.0.0): jar, wasm, native |
+| **1.1.0** (latest) | 26.3 | nightly-2026-11-22 (`f1bb66f`) | [v1.1.0](../../releases/tag/v1.1.0): jar, wasm, native |
+| 1.0.0 | 26.3 | nightly-2026-11-22 (`f1bb66f`) | [v1.0.0](../../releases/tag/v1.0.0): jar, wasm, native |
 
 Every release is titled *"Bottomless Pockets X.Y.Z for Minecraft A.B"* and the file names contain
 the Minecraft version (`…+mc26.3.jar` / `…+mc26.3.hmod`), so you can always pick the newest file
