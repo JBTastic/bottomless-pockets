@@ -9,6 +9,8 @@ side = "both"
 # registries: "May add blocks, items, mob effects and entity types to your worlds".
 capabilities = ["registries"]
 
+# `horizon` is the Horizon build this mod is made and tested for (its pin, named in every release);
+# `cargo horizon-mod update --horizon <build>` moves it. See ../README.md, "Horizon version".
 [native]
 game = "26.3"
 horizon = "f1bb66f353cf67f2aa4665293fc75c8d91186fc7"

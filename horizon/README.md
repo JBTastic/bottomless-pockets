@@ -1,16 +1,62 @@
 # Bottomless Pockets for Horizon
 
 A port of the Fabric mod in [`../java`](../java) to [Horizon](https://github.com/rdbtCVS/horizon),
-the Rust reimplementation of Minecraft, for **Minecraft 26.3**, pinned to Horizon build
-`f1bb66f353cf67f2aa4665293fc75c8d91186fc7`. One source tree builds two packages:
+the Rust reimplementation of Minecraft, for **Minecraft 26.3**, made for Horizon build
+**nightly-2026-11-22** (`f1bb66f`, see [Horizon version](#horizon-version)). One source, two
+packages:
 
 | Package | Folder | What's inside | Installed into |
 |---|---|---|---|
-| **WebAssembly** (recommended for players) | `wasm/` | `mod.wasm`, built here, plus its sources | `horizon-mods/`, then enabled in `horizon-mods.txt` |
+| **WebAssembly** (recommended for players) | `wasm/` | `mod.wasm`, built here, plus its sources; runs sandboxed, nothing to compile | `horizon-mods/`, then enabled in `horizon-mods.txt` |
 | **Native** | `native/` | Rust sources; the launcher compiles them against the game | `horizon-native-mods/`, built by the launcher |
 
-A package carries native code or WebAssembly, never both, hence two packages. They behave the same
-except where the save files go (see the list of differences below).
+Both have the same mod id (`bottomless_pockets`); install one of them, not both. A package
+carries native code or WebAssembly, never both, hence two packages. They behave the same except
+where the save files go (see the list of differences below).
+
+## Horizon version
+
+Horizon has no stable mod ABI: a package is made for one Horizon build, its **pin**. Both
+packages pin **nightly-2026-11-22** (commit `f1bb66f353cf67f2aa4665293fc75c8d91186fc7`):
+
+| File | Key | Read by |
+|---|---|---|
+| `native/horizon-mod.toml` | `[native] horizon` | the launcher, which compiles the native package for this build |
+| `wasm/Cargo.toml` | `sdk` under `[package.metadata.horizon]` | `cargo horizon-mod build --wasm`, which builds `mod.wasm` against this build's SDK |
+
+The workflows read the pin from `native/horizon-mod.toml` and fail when a `Cargo.toml` pins
+another build. The release notes name the build the way Horizon does, `nightly-<date> (<short
+sha>)`, or the short sha when no Nightly shipped it; the CHANGELOG names it for every release.
+
+**Compatibility rule:** the Horizon files of a release are made and tested for the Horizon build
+that release names. Newer builds usually work too (`cargo horizon-mod fits <file.hmod> --build
+<build>` checks a package against another build). Older builds are not supported: a mod version
+may use API calls or rely on fixes that an older build does not have.
+
+Moving the pin to a newer build (`<build>` is `nightly-YYYY-MM-DD`, `nightly` or a commit sha):
+
+```bash
+(cd horizon/native && cargo horizon-mod update --horizon <build>)   # prints what the move breaks
+(cd horizon/wasm && cargo horizon-mod update --horizon <build>)
+```
+
+Then install `cargo-horizon-mod` of the new commit (`cargo install ... --rev <sha>`,
+and the same sha in the build commands here and in the main README), run the tests, check the
+mod in the game, and name the new build in the CHANGELOG entry of the next release. CI builds its
+`cargo-horizon-mod` from the pin by itself.
+
+### The cursor workaround
+
+Horizon nightly-2026-11-22 does not send a mod's server-side writes to the cursor to the client
+(only slot writes are synced, no `SetCursorItem`), which left ghost stacks on the client's cursor.
+The mod works around it: after taking onto or storing from the cursor, the client sends one click
+that changes nothing, and Horizon's answer to that click carries the server's cursor (details in
+the [differences](#differences-from-the-fabric-mod) below). The bug has been reported to the
+Horizon developers.
+
+Once a Horizon build fixes it, the next mod version removes the workaround and moves the pin to
+that build. That version needs the fixed build or a newer one: on older builds the cursor would
+show ghost stacks again. Its release notes, its CHANGELOG entry and the main README will say so.
 
 ## Layout
 
@@ -35,15 +81,21 @@ needs `serde`'s derive, while the SDK's own `serde_json` cannot be mixed with a 
 re-exported `serde_json`). The test `tests::core_sync` fails as soon as the copy and `rust/core`
 drift apart, and `tests::config_spec` runs `spec/config.json` against the changed file.
 
-## Build, test, package
+## Building and testing
 
-```sh
+```bash
 export HORIZON_SDK_BASE=https://horizon-mirror.nikitagrimm.de
-cd native
-cargo horizon-mod build        # fetches the SDK into .horizon/sdk and packs the native .hmod
-cargo test                     # host tests: FakeHost, dispatch_<hook>, spec files
+# cargo-horizon-mod of the pinned build, once:
+cargo install --locked --git https://github.com/rdbtCVS/horizon \
+    --rev f1bb66f353cf67f2aa4665293fc75c8d91186fc7 cargo-horizon-mod
+
+cd horizon/native
+cargo horizon-mod build    # fetches the SDK into .horizon/sdk/ and packs the native .hmod
+cargo test                 # host tests: FakeHost, dispatch_<hook>, spec files
 cargo clippy --all-targets -- -D warnings
-cd .. && ./build.sh            # both packages into dist/
+
+cd ..
+./build.sh                 # both packages -> horizon/dist/
 ```
 
 `build.sh` writes
@@ -58,7 +110,7 @@ cd .. && ./build.sh            # both packages into dist/
 
 `cargo horizon-mod check <file.hmod>` runs the registry's package checks on either file.
 
-### Tests
+### What the tests cover
 
 `cargo test` in `native/` (host tests, no game):
 
@@ -123,7 +175,7 @@ config keys, save data, packets' fields and order, language files) follows the J
 | Admin inventory view | live chest view, every click works | left/right click swaps the cursor with the slot, Shift+click moves the stack to your inventory; refreshed every 10 ticks; no drag, number keys or double-click; your own inventory in that view does not react | clicks in a mod-opened menu move nothing; the mod moves items itself |
 | Log messages | SLF4J | standard error | no logger in the API |
 
-Checked in the game: the wasm package on Horizon nightly `f1bb66f` (singleplayer, driven through
+Checked in the game: the wasm package on Horizon nightly-2026-11-22 (`f1bb66f`) (singleplayer, driven through
 `horizon-ctl`): store and take on the cursor (also with a full inventory, a completely full chest
 and rapid clicks), Shift-take, Ctrl+click and Ctrl+double-click in the inventory, a chest and a
 crafting table, Q and Ctrl+Q over the sidebar (and Q typed into the search), search, tabs, sorting, collapse, scrolling with 550+

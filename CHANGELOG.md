@@ -1,9 +1,13 @@
 # Changelog
 
 All notable changes. Versions follow [semantic versioning](https://semver.org); every
-release says which Minecraft version it is for.
+release says which Minecraft version it is for and, for the Horizon files, which Horizon build
+they are made and tested for (newer builds usually work, older ones are not supported).
 
 ## [1.1.0] - unreleased
+
+Minecraft **26.3**: Fabric (Java edition) and Horizon.
+Horizon build: nightly-2026-11-22 (`f1bb66f`).
 
 - Drop key over the sidebar, as over a slot: **Q** (the drop key) on a stored item throws one
   of it from the player, **Ctrl+Q** a stack (or what is left). Typing in the search field is
@@ -38,6 +42,7 @@ release says which Minecraft version it is for.
 ## [1.0.0] - 2026-11-30
 
 Minecraft **26.3**: Fabric (Java edition) and Horizon.
+Horizon build: nightly-2026-11-22 (`f1bb66f`).
 
 - Infinite extra inventory per player and world, shown as a sidebar next to every container
   screen (left or right), with scrolling, compact amounts and tooltips.

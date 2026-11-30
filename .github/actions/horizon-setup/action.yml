@@ -1,0 +1,32 @@
+# Installs cargo-horizon-mod of the pinned Horizon build (from the mirror rdbtCVS/horizon) and
+# the SDK's Rust toolchain. Used by build.yml and release.yml.
+name: Horizon setup
+description: cargo-horizon-mod at the pinned Horizon commit, plus Rust 1.99.1
+inputs:
+  horizon-rev:
+    description: Horizon commit (horizon/native/horizon-mod.toml [native] horizon)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Rust toolchain of the SDK
+      shell: bash
+      run: |
+        rustup toolchain install 1.99.1 --profile minimal --component clippy,rustfmt,rust-src --target wasm32-unknown-unknown
+        echo "RUSTUP_TOOLCHAIN=1.99.1" >> "$GITHUB_ENV"
+    - name: Cache cargo-horizon-mod
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cargo/bin/cargo-horizon-mod
+        key: cargo-horizon-mod-${{ inputs.horizon-rev }}
+    - name: Build cargo-horizon-mod from the mirror
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        src="$RUNNER_TEMP/horizon-src"
+        git init -q "$src"
+        git -C "$src" remote add origin https://github.com/rdbtCVS/horizon.git
+        git -C "$src" fetch -q --depth 1 origin "${{ inputs.horizon-rev }}"
+        git -C "$src" checkout -q FETCH_HEAD
+        cargo install --locked --path "$src/crates/cargo-horizon-mod"

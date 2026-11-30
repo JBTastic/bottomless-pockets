@@ -49,33 +49,40 @@ jobs:
           cargo test --locked
           cargo clippy --locked --all-targets -- -D warnings
 
-  # Horizon mod: host tests against the pinned SDK, then both .hmod packages. The SDK comes from
-  # the mirror through HORIZON_SDK_BASE, fetched by a cargo-horizon-mod built from the Horizon
-  # mirror at the commit the mod pins (cached, so it is compiled once per pin).
+  # The Horizon mod: host tests and clippy against the pinned SDK, then both .hmod packages.
+  # cargo-horizon-mod comes from the Horizon mirror at the commit horizon/native/horizon-mod.toml
+  # pins (cached, so it is compiled once per pin), the SDK from HORIZON_SDK_BASE. The native
+  # package is only packed (the player's launcher compiles it); the wasm package is compiled here
+  # with the SDK's pinned toolchain.
   horizon:
     runs-on: ubuntu-24.04
     env:
       HORIZON_SDK_BASE: https://horizon-mirror.nikitagrimm.de
-      HORIZON_REPO: https://github.com/rdbtCVS/horizon
-      HORIZON_COMMIT: f1bb66f353cf67f2aa4665293fc75c8d91186fc7
     steps:
       - uses: actions/checkout@v4
-      - name: Cache cargo-horizon-mod
-        id: tool
-        uses: actions/cache@v4
+      - name: Pinned Horizon build
+        run: |
+          PIN="$(grep '^horizon *=' horizon/native/horizon-mod.toml | cut -d'"' -f2)"
+          for c in horizon/*/Cargo.toml; do
+            SDK="$(grep '^sdk *=' "$c" | cut -d'"' -f2 || true)"
+            if [ -n "$SDK" ] && [ "$SDK" != "$PIN" ]; then
+              echo "$c pins sdk=$SDK, horizon/native/horizon-mod.toml pins horizon=$PIN" >&2
+              exit 1
+            fi
+          done
+          echo "HORIZON_REV=$PIN" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/horizon-setup
         with:
-          path: ~/.cargo/bin/cargo-horizon-mod
-          key: cargo-horizon-mod-${{ env.HORIZON_COMMIT }}
-      - name: Build cargo-horizon-mod from the mirror
-        if: steps.tool.outputs.cache-hit != 'true'
-        run: cargo install --locked --git "$HORIZON_REPO" --rev "$HORIZON_COMMIT" cargo-horizon-mod
-      - name: Fetch the SDK, tests and clippy
+          horizon-rev: ${{ env.HORIZON_REV }}
+      - name: Fetch the SDK
+        working-directory: horizon/native
+        run: cargo horizon-mod build
+      - name: Host tests and clippy
         working-directory: horizon/native
         run: |
-          cargo horizon-mod build
           cargo test --locked
           cargo clippy --locked --all-targets -- -D warnings
-      - name: Pack the native and build the wasm package
+      - name: Build both .hmod files
         run: horizon/build.sh
       - name: Check both packages
         run: |
