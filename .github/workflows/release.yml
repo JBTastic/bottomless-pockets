@@ -1,0 +1,81 @@
+# Release: push tag vX.Y.Z -> build + tests -> GitHub release with the jar attached.
+# The release title and notes name the Minecraft version and link the required mods; the
+# changes come from the matching section in CHANGELOG.md. Later the Horizon mod (.hmod) is
+# attached to the same release. See docs/PLAN.md, section "Publishing".
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check version against the tag
+        working-directory: java
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          MOD_VERSION="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
+          if [ "$TAG_VERSION" != "$MOD_VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match mod_version=$MOD_VERSION in java/gradle.properties" >&2
+            exit 1
+          fi
+          grep -q "^## \[$TAG_VERSION\]" ../CHANGELOG.md || { echo "CHANGELOG.md has no section for $TAG_VERSION" >&2; exit 1; }
+      - name: Build and tests
+        working-directory: java
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+          ./gradlew build --console=plain
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --console=plain
+      - name: Release notes
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          MC="$(grep '^minecraft_version=' java/gradle.properties | cut -d= -f2)"
+          LOADER="$(grep '^loader_version=' java/gradle.properties | cut -d= -f2)"
+          YACL="$(grep '^yacl_version=' java/gradle.properties | cut -d= -f2 | cut -d+ -f1)"
+          echo "MC=$MC" >> "$GITHUB_ENV"
+          {
+            echo "**Minecraft $MC** · Fabric"
+            echo
+            echo "| File | For |"
+            echo "|---|---|"
+            echo "| \`bottomless-pockets-$VERSION-mc$MC-fabric.jar\` | Minecraft $MC, Fabric (Java edition) |"
+            echo
+            echo "### Requirements"
+            echo
+            echo "- [Fabric Loader](https://fabricmc.net/use/installer/) $LOADER or newer"
+            echo "- [Fabric API](https://modrinth.com/mod/fabric-api) for $MC"
+            echo "- [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) $YACL or newer for $MC"
+            echo "- Optional: [Mod Menu](https://modrinth.com/mod/modmenu) (config button in the mod list)"
+            echo "- Optional: [JEI](https://modrinth.com/mod/jei) (its item list moves out of the sidebar's way)"
+            echo
+            echo "Install on the **client and the server** (singleplayer: just your \`mods\` folder)."
+            echo
+            echo "### Changes"
+            awk -v v="$VERSION" '
+              $0 ~ "^## \\[" v "\\]" { on = 1; next }
+              on && /^## \[/ { exit }
+              on { print }
+            ' CHANGELOG.md
+          } > release-notes.md
+          cat release-notes.md
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" java/build/libs/bottomless-pockets-*-fabric.jar \
+            --title "Bottomless Pockets $VERSION for Minecraft $MC" \
+            --notes-file release-notes.md \
+            --latest

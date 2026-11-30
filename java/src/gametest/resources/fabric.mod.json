@@ -10,7 +10,8 @@
 		],
 		"fabric-client-gametest": [
 			"io.github.jbtastic.bottomlesspockets.gametest.SmokeClientGameTest",
-			"io.github.jbtastic.bottomlesspockets.gametest.SidebarClientGameTest"
+			"io.github.jbtastic.bottomlesspockets.gametest.SidebarClientGameTest",
+			"io.github.jbtastic.bottomlesspockets.gametest.ScreenshotClientGameTest"
 		]
 	}
 }

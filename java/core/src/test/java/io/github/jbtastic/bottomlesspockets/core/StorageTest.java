@@ -79,10 +79,14 @@ class StorageTest {
 	void restoreKeepsCounters() {
 		Storage<String> s = new Storage<>(0, 0);
 		s.restore("dirt", 10, 7);
+		assertFalse(s.isDirty());
 		assertEquals(10, s.amount("dirt"));
 		assertEquals(7, s.changed("dirt"));
-		s.insert("stone", 1);
+		s.insert("stone", 8);
+		s.clearDirty();
 		assertEquals(8, s.changed("stone"), "counter continues after the highest restored value");
-		assertFalse(s.isDirty() && false);
+		assertFalse(s.isDirty(), "restoring is not a change");
+		s.restore("dirt", 20, 7);
+		assertEquals(28, s.total(), "restoring a key again replaces it (20 dirt + 8 stone)");
 	}
 }

@@ -29,7 +29,9 @@ public final class ItemInfos {
 	public static Set<ItemFlag> flags(ItemStack stack) {
 		Set<ItemFlag> flags = EnumSet.noneOf(ItemFlag.class);
 		var h = stack.typeHolder();
-		if (stack.getItem() instanceof BlockItem) {
+		// only items that place "their" block (oak_planks -> oak_planks), not carrots, redstone, string...
+		if (stack.getItem() instanceof BlockItem block && net.minecraft.core.registries.BuiltInRegistries.BLOCK
+				.getKey(block.getBlock()).toString().equals(h.getRegisteredName())) {
 			flags.add(ItemFlag.BLOCK);
 		}
 		if (h.is(ItemTags.PICKAXES) || h.is(ItemTags.AXES) || h.is(ItemTags.SHOVELS) || h.is(ItemTags.HOES)

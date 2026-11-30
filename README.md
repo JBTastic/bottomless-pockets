@@ -1,35 +1,154 @@
-# Bottomless Pockets
+<p align="center"><img src="docs/images/icon.png" width="96" alt="Bottomless Pockets icon"></p>
 
-An infinite extra inventory for survival, shown as a sidebar on every container screen.
+<h1 align="center">Bottomless Pockets</h1>
 
-- **Phase 1:** Java mod for Minecraft 26.3, Fabric only (folder `java/`).
-- **Phase 2 (later):** Rust port for the Horizon launcher (folder `rust/`).
+<p align="center">
+An infinite extra inventory for survival, right next to every chest, furnace and crafting table.<br>
+<b>Minecraft 26.3</b> · Fabric · client + server
+</p>
 
-## Layout
+<p align="center">
+<a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/download-latest%20release-2ea44f"></a>
+<img alt="Minecraft 26.3" src="https://img.shields.io/badge/Minecraft-26.3-62b47a">
+<img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric-dbd0b4">
+<img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue">
+</p>
 
+![The sidebar next to a chest](docs/images/sidebar.png)
+
+Open any container and your bottomless pockets sit beside it: every item kind you ever put in,
+in any amount. Search it, sort it, take a stack out with a click. Let auto-store pick up the
+cobblestone and planks for you while you mine and build.
+
+## Download
+
+| Minecraft | Loader | Mod version | Download |
+|---|---|---|---|
+| **26.3** | Fabric | 1.0.0 | coming soon on the [releases page](../../releases) |
+
+Every release is titled *"Bottomless Pockets X.Y.Z for Minecraft A.B"* and the file name contains
+the Minecraft version (`…-mc26.3-fabric.jar`), so you can always pick the newest file for your
+game version. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+### Required mods
+
+| Mod | Needed | Where |
+|---|---|---|
+| [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1+ | yes | client + server |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | yes | client + server |
+| [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) 3.9.7+ | yes | client + server |
+| [Mod Menu](https://modrinth.com/mod/modmenu) | optional | client (config button in the mod list) |
+| [JEI](https://modrinth.com/mod/jei) | optional | client (works together: its item list moves out of the way) |
+
+Always pick the version of each mod that matches your Minecraft version.
+
+## Installation
+
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.3.
+2. Put `bottomless-pockets-…-fabric.jar`, Fabric API and YACL into your `mods` folder.
+3. Start the game. In singleplayer that's all.
+
+**Servers:** the items live on the server, so the jar (plus Fabric API and YACL) must be in the
+server's `mods` folder too. Players without the mod can still join, they just don't see the
+sidebar. On a server without the mod the sidebar stays hidden.
+
+## Using it
+
+| Action | How |
+|---|---|
+| Take a stack | left-click an item in the sidebar |
+| Take half a stack | right-click |
+| Take straight into your inventory | Shift + click |
+| Store what's on the cursor | click anywhere on the sidebar grid |
+| Store a stack from a slot | **Ctrl** + click the slot (key configurable) |
+| Store all stacks of that item | **Ctrl** + double-click |
+| Scroll | mouse wheel over the sidebar |
+| Switch tab | tab button (Shift-click: backwards) |
+| Sort | sort button: amount → name → recently added → mod (Shift-click: reverse) |
+| Collapse / expand | – / + button |
+
+**Search:** `oak` (name or ID), `@create` (mod), `#planks` (tag), `*_log` (wildcard),
+`$sharpness` (tooltip text, e.g. enchantments), `-dirt` (exclude). Several terms must all match.
+
+**Tabs:** All · Blocks · Tools · Weapons · Armor · Food & Potions · Enchanted Books · Auto-Store.
+
+<table><tr>
+<td><img src="docs/images/tab-blocks.png" alt="Blocks tab, sorted by name"></td>
+<td><img src="docs/images/auto-store.png" alt="Auto-store rules"></td>
+</tr><tr>
+<td align="center">Blocks tab, sorted by name</td>
+<td align="center">Auto-store rules</td>
+</tr></table>
+
+### Auto-store
+
+Items you pick up from the ground can go straight into your pockets:
+
+- In the **Auto-Store** tab, put an item on the list (you keep the item) or type a rule and
+  press **+** / Enter: `minecraft:dirt` or `dirt`, `#minecraft:planks` (tag), `*_planks`
+  (wildcard), `@create` (everything from a mod), and `!oak_planks` for exceptions.
+  Click a rule to remove it.
+- **W/B** switches between *whitelist* (store what the rules list) and *blacklist* (store
+  everything except that).
+- When your inventory is **full**, everything you pick up is stored anyway (can be turned off).
+- **P** toggles auto-store on and off. A small list at the bottom right shows what was stored.
+
+![What auto-store just put away](docs/images/notices.png)
+
+Blocks you break still drop as usual; auto-store takes them when you pick them up.
+Your bottomless pockets are kept when you die.
+
+## Configuration
+
+`/pockets` commands, the config screen (Mod Menu) and `config/bottomless_pockets.json`:
+
+- **Sidebar:** on/off, left or right side, store key (Ctrl/Alt/Shift), notices, screens where
+  the sidebar should not appear.
+- **Server:** limit per item and in total (0 = none), a *never store* list (rules, e.g.
+  `#minecraft:shulker_boxes`), store everything when the inventory is full.
+
+![Config screen](docs/images/config.png)
+
+### Commands
+
+| Command | Who | Effect |
+|---|---|---|
+| `/pockets` | everyone | what you have stored |
+| `/pockets store` | everyone | store the item in your hand |
+| `/pockets autostore [on\|off]` | everyone | show or switch auto-store |
+| `/pockets rules` · `rule add\|remove <rule>` · `mode whitelist\|blacklist` | everyone | auto-store rules |
+| `/pockets admin <player> list\|clear` | OP | look at / empty someone's pockets |
+| `/pockets admin <player> give\|take <item> <count>` | OP | add / remove items |
+| `/pockets admin <player> inventory` | OP | open the player's normal inventory |
+
+Data is stored per world in `<world>/data/bottomless_pockets/<player-uuid>.dat`, so admins can
+back up or edit it, also for offline players.
+
+## Building from source
+
+Requirements: **JDK 25**.
+
+```bash
+git clone https://github.com/JBTastic/bottomless-pockets.git
+cd bottomless-pockets/java
+./gradlew build                          # unit tests + server game tests
+xvfb-run -a ./gradlew runClientGameTest  # client game tests without a window (Linux)
 ```
-docs/   plan, questions, concept (for both versions)
-spec/   shared test cases (JSON) that the Java and Rust tests run against
-java/   Fabric mod (Gradle)
-rust/   Horizon mod (cargo), coming in phase 2
-```
 
-A single branch `main`. One shared release tag `vX.Y.Z` per release; every release contains the
-Fabric jar and, once it exists, the Horizon mod (`.hmod`).
+The mod is then in `java/build/libs/bottomless-pockets-<version>-mc<minecraft>-fabric.jar`.
+README screenshots: `BP_SCREENSHOTS=$PWD/../docs/images xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest`.
 
-Status: planning, no code yet.
-
-- [docs/PLAN.md](docs/PLAN.md): feature scope, architecture, milestones
-- [docs/QUESTIONS.md](docs/QUESTIONS.md): open decisions
-- [docs/REFERENCES.md](docs/REFERENCES.md): features of the reference mods (checked against the source code)
-- [docs/TESTING.md](docs/TESTING.md): automated testing (Fabric and Horizon)
+Layout: `java/` is the Fabric mod (`core/` = game-independent logic: search, rules, storage,
+sorting), `spec/` holds language-independent test cases (JSON) for the Java tests and the Rust
+port in `rust/` (core logic only so far; a Horizon version will follow). Design notes are in
+[docs/PLAN.md](docs/PLAN.md). Releases are built by GitHub Actions when a tag `vX.Y.Z` is pushed.
 
 ## Credits
 
-Ideas (and possibly code parts later) from
-[Endless Inventory](https://github.com/kwwsyk/Endless-Inventory) by Kay_Zhang
-(MIT, Copyright (c) 2025 Endless Inventory project). Adopted parts will be
-marked with their origin and license text.
+Ideas from [Endless Inventory](https://github.com/kwwsyk/Endless-Inventory) by Kay_Zhang (MIT)
+and [Infinite Inventory Enhanced](https://github.com/robsterad/infinite-inventory-mod) by
+robsterad. No code was copied from either.
 
-Further inspiration: [Infinite Inventory Enhanced](https://github.com/robsterad/infinite-inventory-mod)
-by robsterad (ideas only, no code adopted, because the license information is contradictory).
+## License
+
+[MIT](LICENSE)

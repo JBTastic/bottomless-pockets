@@ -159,4 +159,21 @@ public class PocketGameTest {
 		}
 		helper.succeed();
 	}
+
+	@GameTest
+	public void tabFlagsFromVanillaData(GameTestHelper helper) {
+		java.util.function.Function<net.minecraft.world.item.Item, java.util.Set<io.github.jbtastic.bottomlesspockets.core.ItemFlag>> f =
+				i -> io.github.jbtastic.bottomlesspockets.pocket.ItemInfos.flags(new ItemStack(i));
+		helper.assertValueEqual(f.apply(Items.OAK_PLANKS), java.util.EnumSet.of(io.github.jbtastic.bottomlesspockets.core.ItemFlag.BLOCK), "planks");
+		helper.assertTrue(!f.apply(Items.CARROT).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.BLOCK), "carrot is no block");
+		helper.assertTrue(f.apply(Items.CARROT).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.FOOD), "carrot is food");
+		helper.assertTrue(!f.apply(Items.REDSTONE).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.BLOCK), "redstone is no block");
+		helper.assertTrue(f.apply(Items.DIAMOND_PICKAXE).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.TOOL), "pickaxe");
+		helper.assertTrue(f.apply(Items.DIAMOND_SWORD).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.WEAPON), "sword");
+		helper.assertTrue(!f.apply(Items.DIAMOND_SWORD).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.TOOL), "sword is no tool");
+		helper.assertTrue(f.apply(Items.IRON_CHESTPLATE).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.ARMOR), "chestplate");
+		helper.assertTrue(f.apply(Items.POTION).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.FOOD), "potion");
+		helper.assertTrue(f.apply(Items.ENCHANTED_BOOK).contains(io.github.jbtastic.bottomlesspockets.core.ItemFlag.BOOK), "book");
+		helper.succeed();
+	}
 }

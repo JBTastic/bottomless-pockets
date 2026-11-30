@@ -76,8 +76,11 @@ public final class Storage<K> {
 		if (amount <= 0) {
 			return;
 		}
-		amounts.put(key, amount);
+		Long old = amounts.put(key, amount);
 		changed.put(key, changedAt);
+		if (old != null) {
+			total = Math.max(0, total - old);
+		}
 		total = total > Long.MAX_VALUE - amount ? Long.MAX_VALUE : total + amount;
 		sequence = Math.max(sequence, changedAt);
 	}

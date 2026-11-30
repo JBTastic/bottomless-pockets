@@ -77,7 +77,7 @@ public final class ConfigCodec {
 		JsonPrimitive p = primitive(o, key);
 		if (p != null && p.isNumber()) {
 			double v = p.getAsDouble();
-			if (v >= 0 && v == Math.rint(v) && v <= Long.MAX_VALUE) {
+			if (v >= 0 && v == Math.rint(v) && v < 9.223372036854775807E18) { // below 2^63, so getAsLong cannot wrap
 				return p.getAsLong();
 			}
 		}
