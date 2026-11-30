@@ -1,6 +1,7 @@
-//! `/pockets`: own infinite inventory (list, store held item, auto-store, rules).
-//! `/pockets admin <player> ...`: OPs view and edit other players' inventories (Java
-//! `PocketCommands`).
+//! `/pockets`: own infinite inventory (status, store held item, auto-store, rules; all players).
+//! `/bottomlesspockets menu`: the config screen (all players; Horizon has none, so it says what to
+//! use instead). `/bottomlesspockets ...`: administration (operator level 2): reload the config,
+//! view and edit other players' inventories (Java `PocketCommands`).
 
 use mod_api::text::{TextContent, TextStyle};
 use mod_api::{
@@ -21,7 +22,7 @@ use crate::sorting::{self, SortEntry, SortOrder};
 const GAMEMASTERS: u8 = 2;
 pub const COUNT_ARGUMENT: &str = "count";
 
-/// Every usage, registered on each `register_commands`.
+/// Every usage, as the Java mod's Brigadier tree has them; registered on each `register_commands`.
 pub fn usages() -> Vec<Command> {
     let mut out: Vec<Command> = [
         "pockets",
@@ -34,20 +35,22 @@ pub fn usages() -> Vec<Command> {
         "pockets rule remove <rule:word>",
         "pockets mode whitelist",
         "pockets mode blacklist",
+        "bottomlesspockets menu",
     ]
     .into_iter()
     .map(Command::new)
     .collect();
     let count = format!("<count:{}:{COUNT_ARGUMENT}>", crate::MOD_ID);
     for admin in [
-        "list".to_owned(),
-        "clear".to_owned(),
-        "inventory".to_owned(),
-        format!("give <item:item> {count}"),
-        format!("take <item:item> {count}"),
+        "reload".to_owned(),
+        "list <player:player>".to_owned(),
+        "clear <player:player>".to_owned(),
+        "inventory <player:player>".to_owned(),
+        format!("give <player:player> <item:item> {count}"),
+        format!("take <player:player> <item:item> {count}"),
     ] {
         out.push(Command::op(
-            &format!("pockets admin <player:player> {admin}"),
+            &format!("bottomlesspockets {admin}"),
             GAMEMASTERS,
         ));
     }
@@ -110,12 +113,10 @@ fn name_of(host: &dyn Host, player: PlayerRef) -> Text {
 /// `run_mod_command`: `Flow::Cancel` when the command was one of ours.
 pub fn run(host: &mut dyn ServerHost, source: &CommandSource, command: &CommandInvocation) -> Flow {
     let lits: Vec<&str> = command.literals.iter().map(String::as_str).collect();
-    if lits.first() != Some(&"pockets") {
-        return Flow::Continue;
-    }
-    if lits.get(1) == Some(&"admin") {
-        admin(host, &lits[2..], command, source);
-        return Flow::Cancel;
+    match lits.first() {
+        Some(&"pockets") => {}
+        Some(&"bottomlesspockets") => return admin(host, &lits[1..], command, source),
+        _ => return Flow::Continue,
     }
     let CommandSource::Player { player, .. } = source else {
         fail(
@@ -126,7 +127,7 @@ pub fn run(host: &mut dyn ServerHost, source: &CommandSource, command: &CommandI
     };
     let player = *player;
     match lits[1..] {
-        [] => list(host, player),
+        [] => status(host, player),
         ["store"] => {
             let config = config_store::get();
             let n = server::with_side(host, player, |side, data| {
@@ -246,6 +247,22 @@ fn list(host: &mut dyn ServerHost, player: PlayerRef) {
     }
 }
 
+/// `/pockets`: the list plus auto-store and rule mode.
+fn status(host: &mut dyn ServerHost, player: PlayerRef) {
+    list(host, player);
+    let (on, mode) = server::with_data(&*host, player.uuid(), |data| {
+        (data.auto_store(), data.rules().mode)
+    });
+    reply(
+        host,
+        tr(
+            "command.bottomless_pockets.status",
+            "Auto-store: %s, rule mode: %s",
+            vec![lit(if on { "on" } else { "off" }), lit(mode.name())],
+        ),
+    );
+}
+
 fn rules(host: &mut dyn ServerHost, player: PlayerRef) {
     let (mode, texts) = server::with_data(&*host, player.uuid(), |data| {
         (data.rules().mode, data.rules().texts())
@@ -260,14 +277,42 @@ fn rules(host: &mut dyn ServerHost, player: PlayerRef) {
     );
 }
 
+/// `/bottomlesspockets ...`; `lits` without the first word.
 fn admin(
     host: &mut dyn ServerHost,
     lits: &[&str],
     command: &CommandInvocation,
     source: &CommandSource,
-) {
+) -> Flow {
+    match lits {
+        ["menu"] => {
+            fail(
+                host,
+                tr(
+                    "command.bottomless_pockets.menu_unavailable",
+                    "Bottomless Pockets for Horizon has no config screen: use /pockets and /bottomlesspockets reload, list, clear, inventory, give and take, or edit config/bottomless_pockets.json",
+                    Vec::new(),
+                ),
+            );
+            return Flow::Cancel;
+        }
+        ["reload"] => {
+            let warnings = config_store::reload(&*host);
+            reply(
+                host,
+                tr(
+                    "command.bottomless_pockets.reloaded",
+                    "Bottomless Pockets config reloaded (%s warnings, see log)",
+                    vec![lit(warnings.len())],
+                ),
+            );
+            return Flow::Cancel;
+        }
+        ["list" | "clear" | "inventory" | "give" | "take"] => {}
+        _ => return Flow::Continue,
+    }
     let Some(CommandArgumentValue::Player(target)) = command.argument("player") else {
-        return;
+        return Flow::Cancel;
     };
     let target = *target;
     match lits {
@@ -291,7 +336,7 @@ fn admin(
                     host,
                     Text::translate("permissions.requires.player", Vec::new()),
                 );
-                return;
+                return Flow::Cancel;
             };
             let title = tr(
                 "container.bottomless_pockets.inventory_of",
@@ -306,7 +351,7 @@ fn admin(
                 Some(CommandArgumentValue::Custom { value, .. }),
             ) = (command.argument("item"), command.argument("count"))
             else {
-                return;
+                return Flow::Cancel;
             };
             let count: i64 = value.parse().unwrap_or(0);
             let key = PocketKey::of(item);
@@ -338,4 +383,5 @@ fn admin(
         }
         _ => {}
     }
+    Flow::Cancel
 }

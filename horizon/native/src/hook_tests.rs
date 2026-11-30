@@ -14,6 +14,9 @@ use crate::config::PocketsConfig;
 use crate::server::{self, test_files};
 use crate::{Mod, config_store};
 
+/// The config is global: the tests that replace it take turns.
+static CONFIG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn mods() -> mod_api::Mods {
     vec![ModEntry::new(crate::MOD_ID, Box::new(Mod))].into()
 }
@@ -89,12 +92,23 @@ fn registers_every_pockets_usage() {
         "pockets autostore on",
         "pockets rule add <rule:word>",
         "pockets mode blacklist",
-        "pockets admin <player:player> give <item:item> <count:bottomless_pockets:count>",
+        "bottomlesspockets menu",
+        "bottomlesspockets reload",
+        "bottomlesspockets list <player:player>",
+        "bottomlesspockets clear <player:player>",
+        "bottomlesspockets inventory <player:player>",
+        "bottomlesspockets give <player:player> <item:item> <count:bottomless_pockets:count>",
+        "bottomlesspockets take <player:player> <item:item> <count:bottomless_pockets:count>",
     ] {
         assert!(texts.contains(&expected), "{expected} missing in {texts:?}");
     }
+    assert!(
+        !texts.iter().any(|t| t.starts_with("pockets admin")),
+        "the admin subtree moved to /bottomlesspockets"
+    );
+    assert_eq!(usages.len(), 10 + 1 + 6);
     for c in &usages {
-        let admin = c.usage.starts_with("pockets admin");
+        let admin = c.usage.starts_with("bottomlesspockets") && c.usage != "bottomlesspockets menu";
         assert_eq!(c.level, if admin { 2 } else { 0 }, "{}", c.usage);
     }
 }
@@ -189,6 +203,8 @@ fn store_command_puts_the_main_hand_away_and_list_shows_it() {
         "{lines:?}"
     );
     assert_eq!(lines[1], "  30 × minecraft:dirt");
+    assert_eq!(lines[2], "Auto-store: on, rule mode: WHITELIST");
+    assert_eq!(lines.len(), 3);
 }
 
 #[test]
@@ -221,14 +237,14 @@ fn admin_give_take_and_clear() {
     assert!(command(
         &mut host,
         &admin,
-        &["pockets", "admin", "give"],
+        &["bottomlesspockets", "give"],
         args("5000000000")
     ));
     assert!(feedback(&host)[0].starts_with("Added 5000000000 × minecraft:dirt for "));
     assert!(command(
         &mut host,
         &admin,
-        &["pockets", "admin", "take"],
+        &["bottomlesspockets", "take"],
         args("64")
     ));
     assert!(feedback(&host)[0].starts_with("Removed 64 × "));
@@ -241,7 +257,7 @@ fn admin_give_take_and_clear() {
     assert!(command(
         &mut host,
         &admin,
-        &["pockets", "admin", "clear"],
+        &["bottomlesspockets", "clear"],
         player
     ));
     assert!(feedback(&host)[0].starts_with("Cleared the infinite inventory of "));
@@ -249,6 +265,82 @@ fn admin_give_take_and_clear() {
         server::with_data(&host, target_uuid, |d| d.storage().total()),
         0
     );
+    let player = vec![CommandArgument::new(
+        "player".into(),
+        CommandArgumentValue::Player(target),
+    )];
+    assert!(command(
+        &mut host,
+        &admin,
+        &["bottomlesspockets", "list"],
+        player
+    ));
+    assert!(
+        feedback(&host)[0].ends_with(": 0 kinds of items, 0 in total"),
+        "{:?}",
+        feedback(&host)
+    );
+}
+
+#[test]
+fn menu_explains_the_alternatives() {
+    let mut host = FakeHost::new();
+    let source = player_source(&mut host, 0x6666);
+    assert!(command(
+        &mut host,
+        &source,
+        &["bottomlesspockets", "menu"],
+        Vec::new()
+    ));
+    let lines = feedback(&host);
+    assert_eq!(lines.len(), 1);
+    assert!(lines[0].contains("no config screen"), "{lines:?}");
+    let red = host.commands.feedback[0].style.color.as_deref();
+    assert_eq!(red, Some("red"));
+}
+
+#[test]
+fn reload_reads_the_config_file() {
+    let _config = CONFIG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut host = FakeHost::new();
+    let source = player_source(&mut host, 0x7777);
+    config_store::test_file::install(Some(r#"{"showNotices": false, "limitPerItem": -1}"#));
+    assert!(command(
+        &mut host,
+        &source,
+        &["bottomlesspockets", "reload"],
+        Vec::new()
+    ));
+    assert_eq!(
+        feedback(&host),
+        ["Bottomless Pockets config reloaded (1 warnings, see log)"]
+    );
+    assert!(!config_store::get().show_notices());
+    // a missing file means the defaults
+    config_store::test_file::install(None);
+    command(
+        &mut host,
+        &source,
+        &["bottomlesspockets", "reload"],
+        Vec::new(),
+    );
+    assert_eq!(
+        feedback(&host),
+        ["Bottomless Pockets config reloaded (0 warnings, see log)"]
+    );
+    assert_eq!(config_store::get(), PocketsConfig::DEFAULT);
+}
+
+#[test]
+fn old_admin_subtree_is_not_ours() {
+    let mut host = FakeHost::new();
+    let source = player_source(&mut host, 0x8888);
+    assert!(!command(
+        &mut host,
+        &source,
+        &["pockets", "admin", "clear"],
+        Vec::new()
+    ));
 }
 
 #[test]
@@ -291,6 +383,7 @@ fn count_argument_is_a_long_of_at_least_one() {
 
 #[test]
 fn config_file_is_declared_and_loaded() {
+    let _config = CONFIG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut host = FakeHost::new();
     let mut configs = Vec::new();
     with_mods(mods(), || {

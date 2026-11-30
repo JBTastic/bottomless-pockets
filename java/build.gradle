@@ -96,7 +96,8 @@ sourcesJar {
 }
 
 // Client gametests with the finished jar instead of the dev environment (checks jar-in-jar and dependencies)
-tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+// (the subclass below keeps the game on X11, see the end of this file)
+tasks.register("runProductionClientGameTest", X11ClientProductionRunTask) {
 	jvmArgs.add("-Dfabric.client.gametest")
 	useXVFB = true
 }
@@ -131,3 +132,26 @@ def checkNestedModIds = tasks.register('checkNestedModIds') {
 	}
 }
 tasks.named('build') { dependsOn checkNestedModIds }
+
+// Client test runs always use X11: Minecraft's SDL picks Wayland whenever WAYLAND_DISPLAY is set,
+// which opens the game window on the real desktop even under xvfb-run.
+tasks.matching { it.name == 'runClientGameTest' }.configureEach { t ->
+	t.doFirst {
+		def env = new HashMap<String, Object>(t.environment)
+		env.remove('WAYLAND_DISPLAY')
+		env.put('SDL_VIDEODRIVER', 'x11')
+		t.environment = env
+	}
+}
+
+/** The production client run, started without WAYLAND_DISPLAY and with SDL_VIDEODRIVER=x11. */
+abstract class X11ClientProductionRunTask extends net.fabricmc.loom.task.prod.ClientProductionRunTask {
+	@Override
+	protected void configureCommand(org.gradle.process.ExecSpec spec) {
+		super.configureCommand(spec)
+		def env = new HashMap<String, Object>(spec.environment)
+		env.remove('WAYLAND_DISPLAY')
+		env.put('SDL_VIDEODRIVER', 'x11')
+		spec.environment = env
+	}
+}

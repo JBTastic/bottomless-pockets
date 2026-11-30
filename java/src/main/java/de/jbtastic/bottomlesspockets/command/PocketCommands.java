@@ -6,12 +6,14 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import de.jbtastic.bottomlesspockets.config.ConfigManager;
 import de.jbtastic.bottomlesspockets.core.AmountFormat;
 import de.jbtastic.bottomlesspockets.core.Rule;
 import de.jbtastic.bottomlesspockets.core.RuleMode;
 import de.jbtastic.bottomlesspockets.core.SortEntry;
 import de.jbtastic.bottomlesspockets.core.SortOrder;
 import de.jbtastic.bottomlesspockets.core.Sorting;
+import de.jbtastic.bottomlesspockets.network.OpenConfigPayload;
 import de.jbtastic.bottomlesspockets.pocket.ItemKey;
 import de.jbtastic.bottomlesspockets.pocket.PocketActions;
 import de.jbtastic.bottomlesspockets.pocket.PocketData;
@@ -19,6 +21,7 @@ import de.jbtastic.bottomlesspockets.pocket.PocketManager;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -31,8 +34,10 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * {@code /pockets}: own infinite inventory (list, store held item, auto-store, rules).
- * {@code /pockets admin <player> ...}: OPs view and edit other players' inventories.
+ * {@code /pockets}: own infinite inventory (status, store held item, auto-store, rules; all players).
+ * {@code /bottomlesspockets menu}: open the config screen (all players, requires the client mod).
+ * {@code /bottomlesspockets ...}: administration (OP level 2): reload the config, view and edit other
+ * players' inventories.
  */
 public final class PocketCommands {
 	private static final DynamicCommandExceptionType INVALID_RULE = new DynamicCommandExceptionType(
@@ -47,7 +52,7 @@ public final class PocketCommands {
 
 	private static void register(CommandDispatcher<CommandSourceStack> d, CommandBuildContext registry) {
 		d.register(Commands.literal("pockets")
-				.executes(ctx -> list(ctx, ctx.getSource().getPlayerOrException()))
+				.executes(PocketCommands::status)
 				.then(Commands.literal("store").executes(PocketCommands::storeHand))
 				.then(Commands.literal("autostore")
 						.executes(ctx -> autoStore(ctx, null))
@@ -61,18 +66,33 @@ public final class PocketCommands {
 								.executes(ctx -> rule(ctx, false)))))
 				.then(Commands.literal("mode")
 						.then(Commands.literal("whitelist").executes(ctx -> mode(ctx, RuleMode.WHITELIST)))
-						.then(Commands.literal("blacklist").executes(ctx -> mode(ctx, RuleMode.BLACKLIST))))
-				.then(Commands.literal("admin").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.then(Commands.literal("blacklist").executes(ctx -> mode(ctx, RuleMode.BLACKLIST)))));
+
+		d.register(Commands.literal("bottomlesspockets")
+				// for all players: open the config screen (the client opens it)
+				.then(Commands.literal("menu").executes(PocketCommands::openMenu))
+				// administration for OPs only
+				.then(Commands.literal("reload").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.executes(PocketCommands::reload))
+				.then(Commands.literal("list").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 						.then(Commands.argument("player", EntityArgument.player())
-								.then(Commands.literal("list").executes(ctx -> list(ctx, target(ctx))))
-								.then(Commands.literal("clear").executes(PocketCommands::clear))
-								.then(Commands.literal("inventory").executes(PocketCommands::openInventory))
-								.then(Commands.literal("give").then(Commands.argument("item", ItemArgument.item(registry))
+								.executes(ctx -> list(ctx, target(ctx)))))
+				.then(Commands.literal("clear").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.then(Commands.argument("player", EntityArgument.player())
+								.executes(PocketCommands::clear)))
+				.then(Commands.literal("inventory").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.then(Commands.argument("player", EntityArgument.player())
+								.executes(PocketCommands::openInventory)))
+				.then(Commands.literal("give").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.then(Commands.argument("player", EntityArgument.player())
+								.then(Commands.argument("item", ItemArgument.item(registry))
 										.then(Commands.argument("count", LongArgumentType.longArg(1))
-												.executes(ctx -> give(ctx, true)))))
-								.then(Commands.literal("take").then(Commands.argument("item", ItemArgument.item(registry))
+												.executes(ctx -> give(ctx, true))))))
+				.then(Commands.literal("take").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.then(Commands.argument("player", EntityArgument.player())
+								.then(Commands.argument("item", ItemArgument.item(registry))
 										.then(Commands.argument("count", LongArgumentType.longArg(1))
-												.executes(ctx -> give(ctx, false))))))));
+												.executes(ctx -> give(ctx, false)))))));
 	}
 
 	private static ServerPlayer target(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -98,6 +118,34 @@ public final class PocketCommands {
 					.append(e.value().toStack(1).getHoverName()), false);
 		}
 		return entries.size();
+	}
+
+	/** {@code /pockets}: the list plus auto-store and rule mode. */
+	private static int status(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
+		int kinds = list(ctx, player);
+		PocketData data = PocketManager.get(player);
+		reply(ctx, "command.bottomless_pockets.status", "Auto-store: %s, rule mode: %s",
+				data.autoStore() ? "on" : "off", data.rules().mode());
+		return kinds;
+	}
+
+	private static int openMenu(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
+		if (!ServerPlayNetworking.canSend(player, OpenConfigPayload.TYPE)) {
+			ctx.getSource().sendFailure(Component.translatableWithFallback("command.bottomless_pockets.menu_needs_mod",
+					"The config menu needs Bottomless Pockets on your client"));
+			return 0;
+		}
+		ServerPlayNetworking.send(player, OpenConfigPayload.INSTANCE);
+		return 1;
+	}
+
+	private static int reload(CommandContext<CommandSourceStack> ctx) {
+		List<String> warnings = ConfigManager.load();
+		ctx.getSource().sendSuccess(() -> Component.translatableWithFallback("command.bottomless_pockets.reloaded",
+				"Bottomless Pockets config reloaded (%s warnings, see log)", warnings.size()), true);
+		return 1;
 	}
 
 	private static int storeHand(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

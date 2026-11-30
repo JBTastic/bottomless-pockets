@@ -123,7 +123,8 @@ Your bottomless pockets are kept when you die.
 
 ## Configuration
 
-`/pockets` commands, the config screen (Mod Menu, Fabric) and `config/bottomless_pockets.json`:
+`/pockets` commands, the config screen and `config/bottomless_pockets.json`. Open the config
+screen with **`/bottomlesspockets menu`** or through **Mod Menu** (Fabric only):
 
 - **Sidebar:** on/off, left or right side, store key (Ctrl/Alt/Shift), notices, screens where
   the sidebar should not appear.
@@ -136,13 +137,15 @@ Your bottomless pockets are kept when you die.
 
 | Command | Who | Effect |
 |---|---|---|
-| `/pockets` | everyone | what you have stored |
+| `/pockets` | everyone | what you have stored, auto-store on/off and the rule mode |
 | `/pockets store` | everyone | store the item in your hand |
 | `/pockets autostore [on\|off]` | everyone | show or switch auto-store |
 | `/pockets rules` · `rule add\|remove <rule>` · `mode whitelist\|blacklist` | everyone | auto-store rules |
-| `/pockets admin <player> list\|clear` | OP | look at / empty someone's pockets |
-| `/pockets admin <player> give\|take <item> <count>` | OP | add / remove items |
-| `/pockets admin <player> inventory` | OP | open the player's normal inventory |
+| `/bottomlesspockets menu` | everyone | open the config screen (needs the mod on the client; Fabric only) |
+| `/bottomlesspockets reload` | OP | reload the config file |
+| `/bottomlesspockets list\|clear <player>` | OP | look at / empty someone's pockets |
+| `/bottomlesspockets give\|take <player> <item> <count>` | OP | add / remove items |
+| `/bottomlesspockets inventory <player>` | OP | open the player's normal inventory |
 
 Data is stored per world in `<world>/data/bottomless_pockets/<player-uuid>.dat`, so admins can
 back up or edit it, also for offline players. (Horizon's WebAssembly version keeps the same files
@@ -158,11 +161,13 @@ Requirements: **JDK 25**.
 git clone https://github.com/JBTastic/bottomless-pockets.git
 cd bottomless-pockets/java
 ./gradlew build                          # unit tests + server game tests
-xvfb-run -a ./gradlew runClientGameTest  # client game tests without a window (Linux)
+env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=x11 xvfb-run -a ./gradlew --no-daemon runClientGameTest  # client game tests without a window (Linux)
 ```
 
 The mod is then in `java/build/libs/bottomless-pockets-fabric-<version>+mc<minecraft>.jar`.
-README screenshots: `BP_SCREENSHOTS=$PWD/../docs/images xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest`.
+README screenshots: `BP_SCREENSHOTS=$PWD/../docs/images env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=x11 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew --no-daemon runClientGameTest`.
+Minecraft uses SDL, which picks Wayland whenever `WAYLAND_DISPLAY` is set and then opens the window on
+the real desktop; the build also forces X11 for the client test tasks.
 
 ### Horizon
 

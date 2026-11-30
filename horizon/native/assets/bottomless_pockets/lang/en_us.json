@@ -46,5 +46,9 @@
   "config.bottomless_pockets.storeEverythingWhenFull": "Store everything when the inventory is full",
   "config.bottomless_pockets.storeEverythingWhenFull.desc": "Picked-up items that do not fit go into the infinite inventory even without a rule.",
   "config.bottomless_pockets.blacklist": "Never store",
-  "config.bottomless_pockets.blacklist.desc": "Rules (like auto-store rules) for items that can never be stored, e.g. #minecraft:shulker_boxes."
+  "config.bottomless_pockets.blacklist.desc": "Rules (like auto-store rules) for items that can never be stored, e.g. #minecraft:shulker_boxes.",
+  "command.bottomless_pockets.status": "Auto-store: %s, rule mode: %s",
+  "command.bottomless_pockets.menu_needs_mod": "The config menu needs Bottomless Pockets on your client",
+  "command.bottomless_pockets.menu_unavailable": "Bottomless Pockets for Horizon has no config screen: use /pockets and /bottomlesspockets reload, list, clear, inventory, give and take, or edit config/bottomless_pockets.json",
+  "command.bottomless_pockets.reloaded": "Bottomless Pockets config reloaded (%s warnings, see log)"
 }

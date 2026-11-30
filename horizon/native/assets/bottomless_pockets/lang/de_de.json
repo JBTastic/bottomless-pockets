@@ -55,5 +55,9 @@
   "command.bottomless_pockets.cleared": "Unendliches Inventar von %s geleert",
   "command.bottomless_pockets.given": "%s × %s für %s hinzugefügt",
   "command.bottomless_pockets.taken": "%s × %s von %s entfernt",
-  "container.bottomless_pockets.inventory_of": "Inventar von %s"
+  "container.bottomless_pockets.inventory_of": "Inventar von %s",
+  "command.bottomless_pockets.status": "Auto-Einlagern: %s, Regelmodus: %s",
+  "command.bottomless_pockets.menu_needs_mod": "Das Config-Menü braucht Bottomless Pockets auf deinem Client",
+  "command.bottomless_pockets.menu_unavailable": "Bottomless Pockets für Horizon hat kein Config-Menü: nutze /pockets und /bottomlesspockets reload, list, clear, inventory, give und take, oder bearbeite config/bottomless_pockets.json",
+  "command.bottomless_pockets.reloaded": "Bottomless-Pockets-Config neu geladen (%s Warnungen, siehe Log)"
 }

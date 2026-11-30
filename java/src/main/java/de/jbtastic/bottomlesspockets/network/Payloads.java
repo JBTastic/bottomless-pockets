@@ -140,6 +140,7 @@ public final class Payloads {
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(Sync.TYPE, Sync.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Notice.TYPE, Notice.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(OpenConfigPayload.TYPE, OpenConfigPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ActionRequest.TYPE, ActionRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(ViewRequest.TYPE, ViewRequest.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RuleRequest.TYPE, RuleRequest.CODEC);

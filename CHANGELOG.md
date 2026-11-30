@@ -3,6 +3,22 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); every
 release says which Minecraft version it is for.
 
+## [1.1.0] - unreleased
+
+- Commands restructured like Borrowed Wings:
+  - `/pockets` (everyone) shows the list as before plus a line with auto-store on/off and the
+    rule mode; `store`, `autostore [on|off]`, `rules`, `rule add|remove`, `mode` are unchanged.
+  - New `/bottomlesspockets menu` (everyone) opens the config screen; it needs the mod on the
+    client. On Horizon, which has no config screen, it points to the commands and the config file.
+  - New `/bottomlesspockets reload` (OP) reads `config/bottomless_pockets.json` again.
+  - The admin commands moved from `/pockets admin <player> ...` to `/bottomlesspockets list|clear|
+    inventory <player>` and `/bottomlesspockets give|take <player> <item> <count>` (OP).
+- Horizon: item tags are now checked through `registry_entry_in_tag`. `host.tags()` faulted in
+  the WebAssembly client hooks, which stopped the whole mod: the sidebar vanished as soon as items
+  were stored and the commands were "unknown".
+- Horizon: unchanged limitation, take and store still do nothing in workstations (crafting
+  table, merchant, anvil, ...).
+
 ## [1.0.0] - 2026-11-30
 
 Minecraft **26.3**: Fabric (Java edition) and Horizon.

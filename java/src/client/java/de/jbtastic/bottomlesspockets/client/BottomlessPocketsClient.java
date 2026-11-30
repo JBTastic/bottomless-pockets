@@ -2,6 +2,7 @@ package de.jbtastic.bottomlesspockets.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.jbtastic.bottomlesspockets.BottomlessPockets;
+import de.jbtastic.bottomlesspockets.network.OpenConfigPayload;
 import de.jbtastic.bottomlesspockets.network.Payloads;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -10,6 +11,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +23,12 @@ public class BottomlessPocketsClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Sync.TYPE, (p, ctx) -> ClientPockets.update(p));
 		ClientPlayNetworking.registerGlobalReceiver(Payloads.Notice.TYPE, (p, ctx) -> NoticeHud.add(p));
+		// /bottomlesspockets menu (server command) sends this message; open the screen on the next tick,
+		// otherwise the closing chat window would close it again right away.
+		ClientPlayNetworking.registerGlobalReceiver(OpenConfigPayload.TYPE, (payload, context) -> {
+			Minecraft mc = context.client();
+			mc.schedule(() -> mc.gui.setScreen(ConfigScreens.create(null)));
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientPockets.clear());
 		Sidebar.register();
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(BottomlessPockets.MOD_ID, "notices"),

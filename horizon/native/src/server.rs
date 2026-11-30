@@ -44,7 +44,7 @@ pub struct Pockets {
     views: Vec<AdminView>,
 }
 
-/// An OP looking at another player's inventory (`/pockets admin <player> inventory`).
+/// An OP looking at another player's inventory (`/bottomlesspockets inventory <player>`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdminView {
     pub admin: u128,

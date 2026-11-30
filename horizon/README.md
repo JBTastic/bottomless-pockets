@@ -67,8 +67,9 @@ cd .. && ./build.sh            # both packages into dist/
   auto-store rules and "inventory full", the pickup paths. Against a fake player (`PlayerSide`).
 - `hook_tests`: the hooks as the game calls them (`with_mods` + `dispatch_register_commands`,
   `dispatch_run_mod_command`, `dispatch_register_configs`, `dispatch_config_loading`) on
-  `mod_api::testing::FakeHost`: every `/pockets` command and its replies, admin give/take/clear,
-  logout saves and login loads the same data.
+  `mod_api::testing::FakeHost`: every `/pockets` and `/bottomlesspockets` usage and its level,
+  the replies (status line, rules, auto-store), admin list/give/take/clear, `menu` (red line),
+  `reload` (file read again, missing file = defaults), logout saves and login loads the same data.
 - `server::tests`, `pocket_data`, `nbt_file::tests`: save files (gzip of a named NBT root, read
   back from real gzip streams with fixed and dynamic Huffman blocks), broken files kept aside,
   only changed data saved.
@@ -97,7 +98,7 @@ config keys, save data, packets' fields and order, language files) follows the J
 
 | Area | Fabric | Horizon | Why |
 |---|---|---|---|
-| Config screen | YACL screen, Mod Menu button | none; edit `config/bottomless_pockets.json` (written with the defaults on first start) | no YACL/Mod Menu; the game reloads the file when it changes, so edits apply without a restart |
+| Config screen | YACL screen, Mod Menu button, `/bottomlesspockets menu` | none; edit `config/bottomless_pockets.json` (written with the defaults on first start); `/bottomlesspockets menu` answers with a red line pointing to the commands and the file | no YACL/Mod Menu; the game reloads the file when it changes, so edits apply without a restart (`/bottomlesspockets reload` also reads it again) |
 | Excluded screens | Java class names | menu type ids (`minecraft:furnace`, `minecraft:generic_9x3`, `minecraft:inventory` for your own inventory) | the API names screens by menu type, not class |
 | Save file location (wasm only) | `<world>/data/bottomless_pockets/<uuid>.dat` | wasm: `<world>/horizon-mod-data/bottomless_pockets/<uuid>.dat`; native: the Java path | wasm has no file system, only the save's mod data folder. Native also reads the wasm location when the Java file is missing, so switching from wasm to native keeps the data |
 | Save file compression | deflate | gzip with stored (uncompressed) blocks; reads compressed files | the SDK has no compressor and a crate needs a launcher lock; Java reads these files |
