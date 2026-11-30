@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
 use mod_api::text::TextContent;
-use mod_api::{ComponentId, Host, Identifier, ItemResource, ItemStack, Tag, Text};
+use mod_api::{ComponentId, Host, Identifier, ItemResource, ItemStack, RegistryEntry, Tag, Text};
 
 use crate::item::{ItemFlag, ItemInfo};
 use crate::rule::{RuleKind, RuleList};
@@ -75,12 +75,17 @@ impl ItemFacts for HostFacts<'_> {
     }
 
     fn in_tag(&self, stack: &ItemStack, tag: &str) -> bool {
-        let Ok(id) = Identifier::parse(tag) else {
+        // Not `host.tags()`: that service is "Not on wasm" and faults in client hooks, which
+        // makes Horizon stop the whole mod (sidebar gone, commands unknown). This host method
+        // works on both sides and both targets.
+        let (Ok(registry), Ok(item)) = (
+            Identifier::parse("minecraft:item"),
+            Identifier::parse(&stack.item().id(self.0)),
+        ) else {
             return false;
         };
-        let tags = self.0.tags();
-        tags.key(&id)
-            .and_then(|key| tags.is_in_tag(stack.item(), key))
+        self.0
+            .registry_entry_in_tag(&RegistryEntry::new(registry, item), tag)
             .unwrap_or(false)
     }
 }
