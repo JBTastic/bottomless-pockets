@@ -3,9 +3,9 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); every
 release says which Minecraft version it is for.
 
-## [1.0.0] - not released yet
+## [1.0.0] - 2026-11-30
 
-Minecraft **26.3**, Fabric (Java edition).
+Minecraft **26.3**: Fabric (Java edition) and Horizon.
 
 - Infinite extra inventory per player and world, shown as a sidebar next to every container
   screen (left or right), with scrolling, compact amounts and tooltips.

@@ -27,9 +27,9 @@ Every version comes in three files. Pick the one for your game:
 
 | Minecraft | Game / loader | File | Mod version | Download |
 |---|---|---|---|---|
-| **26.3** | Fabric (Java edition) | `bottomless-pockets-fabric-<version>+mc26.3.jar` | 1.0.0 | coming soon on the [releases page](../../releases) |
-| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), WebAssembly (recommended for Horizon) | `bottomless-pockets-horizon-wasm-<version>+mc26.3.hmod` | 1.0.0 | coming soon on the [releases page](../../releases) |
-| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), native | `bottomless-pockets-horizon-native-<version>+mc26.3.hmod` | 1.0.0 | coming soon on the [releases page](../../releases) |
+| **26.3** | Fabric (Java edition) | `bottomless-pockets-fabric-<version>+mc26.3.jar` | 1.0.0 | [v1.0.0](../../releases/tag/v1.0.0) |
+| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), WebAssembly (recommended for Horizon) | `bottomless-pockets-horizon-wasm-<version>+mc26.3.hmod` | 1.0.0 | [v1.0.0](../../releases/tag/v1.0.0) |
+| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), native | `bottomless-pockets-horizon-native-<version>+mc26.3.hmod` | 1.0.0 | [v1.0.0](../../releases/tag/v1.0.0) |
 
 Every release is titled *"Bottomless Pockets X.Y.Z for Minecraft A.B"* and the file names contain
 the Minecraft version (`…+mc26.3.jar` / `…+mc26.3.hmod`), so you can always pick the newest file for your
