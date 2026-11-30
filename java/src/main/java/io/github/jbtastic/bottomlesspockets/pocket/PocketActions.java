@@ -45,7 +45,7 @@ public final class PocketActions {
 			case TAKE_TO_INVENTORY -> takeToInventory(player, r.key());
 			case STORE_CARRIED -> storeCarried(player);
 			case STORE_SLOT -> storeSlot(player, r.slot());
-			case STORE_MATCHING -> storeMatching(player, r.slot());
+			case STORE_MATCHING -> storeMatching(player, r.slot(), r.key());
 			case TOGGLE_AUTO_STORE -> {
 				PocketData data = PocketManager.get(player);
 				data.setAutoStore(!data.autoStore());
@@ -146,13 +146,24 @@ public final class PocketActions {
 		return true;
 	}
 
-	/** Ctrl+double-click: stores every stack of the same item from all slots of the open menu. */
 	public static void storeMatching(ServerPlayer player, int index) {
+		storeMatching(player, index, ItemStack.EMPTY);
+	}
+
+	/**
+	 * Ctrl+double-click: stores every stack of the same item from all slots of the open menu. The
+	 * item is taken from the slot, else from {@code reference} (the first click already stored the
+	 * slot's stack), else from the cursor.
+	 */
+	public static void storeMatching(ServerPlayer player, int index, ItemStack reference) {
 		AbstractContainerMenu menu = player.containerMenu;
 		if (index < 0 || index >= menu.slots.size()) {
 			return;
 		}
 		ItemStack ref = menu.slots.get(index).getItem().copy();
+		if (ref.isEmpty()) {
+			ref = reference.copy();
+		}
 		if (ref.isEmpty()) {
 			ref = menu.getCarried().copy();
 		}
