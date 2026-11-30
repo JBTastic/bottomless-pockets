@@ -80,9 +80,9 @@ java {
 	targetCompatibility = JavaVersion.VERSION_25
 }
 
-// File name shows the Minecraft version and loader at a glance: bottomless-pockets-1.0.0-mc26.3-fabric.jar
+// File name shows the Minecraft version and loader at a glance: bottomless-pockets-fabric-1.0.0+mc26.3.jar
 // ("+" is avoided in file names because GitHub release assets rename it)
-def releaseName = "${project.archives_base_name}-${project.mod_version}-mc${project.minecraft_version}-fabric"
+def releaseName = "${project.archives_base_name}-fabric-${project.mod_version}+mc${project.minecraft_version}"
 
 jar {
 	archiveFileName = "${releaseName}.jar"

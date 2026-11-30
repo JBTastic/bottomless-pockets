@@ -48,9 +48,9 @@ cd .. && ./build.sh            # both packages into dist/
 
 `build.sh` writes
 
-- `dist/bottomless-pockets-<version>-mc26.3-horizon-native.hmod`: the sources and assets; packing
+- `dist/bottomless-pockets-horizon-native-<version>+mc26.3.hmod`: the sources and assets; packing
   compiles nothing. The real compile against the game happens in the launcher.
-- `dist/bottomless-pockets-<version>-mc26.3-horizon-wasm.hmod`: built in
+- `dist/bottomless-pockets-horizon-wasm-<version>+mc26.3.hmod`: built in
   `target/wasm-package/` (copy of `native/src` and `assets` beside `wasm/`'s manifests) with
   `cargo horizon-mod build --wasm`, which installs the pinned toolchain (Rust 1.99.1 with
   `rust-src`, wasm32) through rustup. The tool's own output is
@@ -82,9 +82,9 @@ written against the API and type-checked, but only run in the game.
 
 ## Install
 
-- **WebAssembly:** put `bottomless-pockets-…-horizon-wasm.hmod` into `horizon-mods/` and enable it
+- **WebAssembly:** put `bottomless-pockets-horizon-wasm-….hmod` into `horizon-mods/` and enable it
   in `horizon-mods.txt` (or on the Mods page).
-- **Native:** put `bottomless-pockets-…-horizon-native.hmod` into `horizon-native-mods/` and build
+- **Native:** put `bottomless-pockets-horizon-native-….hmod` into `horizon-native-mods/` and build
   it in the launcher (it asks for permission to compile native code).
 
 Like the Fabric mod it is needed on the client and the server (singleplayer: just once).

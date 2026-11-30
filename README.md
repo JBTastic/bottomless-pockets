@@ -27,12 +27,12 @@ Every version comes in three files. Pick the one for your game:
 
 | Minecraft | Game / loader | File | Mod version | Download |
 |---|---|---|---|---|
-| **26.3** | Fabric (Java edition) | `bottomless-pockets-<version>-mc26.3-fabric.jar` | 1.0.0 | coming soon on the [releases page](../../releases) |
-| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), WebAssembly (recommended for Horizon) | `bottomless-pockets-<version>-mc26.3-horizon-wasm.hmod` | 1.0.0 | coming soon on the [releases page](../../releases) |
-| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), native | `bottomless-pockets-<version>-mc26.3-horizon-native.hmod` | 1.0.0 | coming soon on the [releases page](../../releases) |
+| **26.3** | Fabric (Java edition) | `bottomless-pockets-fabric-<version>+mc26.3.jar` | 1.0.0 | coming soon on the [releases page](../../releases) |
+| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), WebAssembly (recommended for Horizon) | `bottomless-pockets-horizon-wasm-<version>+mc26.3.hmod` | 1.0.0 | coming soon on the [releases page](../../releases) |
+| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), native | `bottomless-pockets-horizon-native-<version>+mc26.3.hmod` | 1.0.0 | coming soon on the [releases page](../../releases) |
 
 Every release is titled *"Bottomless Pockets X.Y.Z for Minecraft A.B"* and the file names contain
-the Minecraft version (`…-mc26.3-…`), so you can always pick the newest file for your
+the Minecraft version (`…+mc26.3.jar` / `…+mc26.3.hmod`), so you can always pick the newest file for your
 game version. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### Required mods (Fabric)
@@ -52,7 +52,7 @@ Always pick the version of each mod that matches your Minecraft version.
 ### Fabric
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.3.
-2. Put `bottomless-pockets-…-fabric.jar`, Fabric API and YACL into your `mods` folder.
+2. Put `bottomless-pockets-fabric-….jar`, Fabric API and YACL into your `mods` folder.
 3. Start the game. In singleplayer that's all.
 
 **Servers:** the items live on the server, so the jar (plus Fabric API and YACL) must be in the
@@ -63,10 +63,10 @@ sidebar. On a server without the mod the sidebar stays hidden.
 
 Horizon is a Rust reimplementation of Minecraft with its own mods. No other mods are needed.
 
-- **WebAssembly (recommended):** put `bottomless-pockets-…-horizon-wasm.hmod` into the
+- **WebAssembly (recommended):** put `bottomless-pockets-horizon-wasm-….hmod` into the
   `horizon-mods/` folder and enable it in `horizon-mods.txt` (or on the Mods page). It runs
   sandboxed and needs no compiling.
-- **Native:** put `bottomless-pockets-…-horizon-native.hmod` into `horizon-native-mods/` and build
+- **Native:** put `bottomless-pockets-horizon-native-….hmod` into `horizon-native-mods/` and build
   it in the Horizon launcher, which compiles it for your game (it asks before compiling native
   code).
 
@@ -161,7 +161,7 @@ cd bottomless-pockets/java
 xvfb-run -a ./gradlew runClientGameTest  # client game tests without a window (Linux)
 ```
 
-The mod is then in `java/build/libs/bottomless-pockets-<version>-mc<minecraft>-fabric.jar`.
+The mod is then in `java/build/libs/bottomless-pockets-fabric-<version>+mc<minecraft>.jar`.
 README screenshots: `BP_SCREENSHOTS=$PWD/../docs/images xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest`.
 
 ### Horizon

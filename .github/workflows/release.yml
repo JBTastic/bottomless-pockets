@@ -93,9 +93,9 @@ jobs:
             echo
             echo "| File | For |"
             echo "|---|---|"
-            echo "| \`bottomless-pockets-$VERSION-mc$MC-fabric.jar\` | Minecraft $MC, Fabric (Java edition) |"
-            echo "| \`bottomless-pockets-$VERSION-mc$MC-horizon-wasm.hmod\` | Minecraft $MC, [Horizon](https://github.com/rdbtCVS/horizon), WebAssembly: into \`horizon-mods/\`, enable in \`horizon-mods.txt\` (recommended) |"
-            echo "| \`bottomless-pockets-$VERSION-mc$MC-horizon-native.hmod\` | Minecraft $MC, Horizon, native: into \`horizon-native-mods/\`, built by the launcher |"
+            echo "| \`bottomless-pockets-fabric-$VERSION+mc$MC.jar\` | Minecraft $MC, Fabric (Java edition) |"
+            echo "| \`bottomless-pockets-horizon-wasm-$VERSION+mc$MC.hmod\` | Minecraft $MC, [Horizon](https://github.com/rdbtCVS/horizon), WebAssembly: into \`horizon-mods/\`, enable in \`horizon-mods.txt\` (recommended) |"
+            echo "| \`bottomless-pockets-horizon-native-$VERSION+mc$MC.hmod\` | Minecraft $MC, Horizon, native: into \`horizon-native-mods/\`, built by the launcher |"
             echo
             echo "### Requirements (Fabric)"
             echo
@@ -126,9 +126,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" java/build/libs/bottomless-pockets-*-fabric.jar \
-            horizon-dist/bottomless-pockets-*-horizon-wasm.hmod \
-            horizon-dist/bottomless-pockets-*-horizon-native.hmod \
+          gh release create "$GITHUB_REF_NAME" "java/build/libs/bottomless-pockets-fabric-$VERSION+mc$MC.jar" \
+            "horizon-dist/bottomless-pockets-horizon-wasm-$VERSION+mc$MC.hmod" \
+            "horizon-dist/bottomless-pockets-horizon-native-$VERSION+mc$MC.hmod" \
             --title "Bottomless Pockets $VERSION for Minecraft $MC" \
             --notes-file release-notes.md \
             --latest
