@@ -1,0 +1,268 @@
+{
+  "description": "Infinite storage: item key -> amount (long). insert(key, n) adds n (n >= 1) and returns how many were accepted: everything unless a limit applies (limitPerItem, limitTotal; 0 = no limit) or the amount would overflow Long.MAX_VALUE (then only up to the maximum). extract(key, n, maxStack) takes min(n, amount, maxStack) and returns it; an entry with 0 left is removed. Every change that accepts or takes something updates the key's 'last changed' counter (a sequence number, starting at 1) and marks the storage dirty. 'expect' lists the amounts afterwards (missing = 0).",
+  "cases": [
+    {
+      "name": "insert and extract",
+      "steps": [
+        [
+          "insert",
+          "dirt",
+          64,
+          64
+        ],
+        [
+          "insert",
+          "dirt",
+          10,
+          10
+        ],
+        [
+          "extract",
+          "dirt",
+          64,
+          64,
+          64
+        ],
+        [
+          "expect",
+          {
+            "dirt": 10
+          }
+        ]
+      ]
+    },
+    {
+      "name": "extract never more than a stack",
+      "steps": [
+        [
+          "insert",
+          "dirt",
+          500,
+          500
+        ],
+        [
+          "extract",
+          "dirt",
+          1000,
+          64,
+          64
+        ],
+        [
+          "expect",
+          {
+            "dirt": 436
+          }
+        ]
+      ]
+    },
+    {
+      "name": "extract more than stored",
+      "steps": [
+        [
+          "insert",
+          "dirt",
+          5,
+          5
+        ],
+        [
+          "extract",
+          "dirt",
+          64,
+          64,
+          5
+        ],
+        [
+          "expect",
+          {}
+        ]
+      ]
+    },
+    {
+      "name": "extract unknown",
+      "steps": [
+        [
+          "extract",
+          "stone",
+          64,
+          64,
+          0
+        ],
+        [
+          "expect",
+          {}
+        ]
+      ]
+    },
+    {
+      "name": "unstackable items one at a time",
+      "steps": [
+        [
+          "insert",
+          "sword",
+          3,
+          3
+        ],
+        [
+          "extract",
+          "sword",
+          64,
+          1,
+          1
+        ],
+        [
+          "expect",
+          {
+            "sword": 2
+          }
+        ]
+      ]
+    },
+    {
+      "name": "overflow is capped",
+      "steps": [
+        [
+          "insert",
+          "dirt",
+          9223372036854775000,
+          9223372036854775000
+        ],
+        [
+          "insert",
+          "dirt",
+          1000,
+          807
+        ],
+        [
+          "expect",
+          {
+            "dirt": 9223372036854775807
+          }
+        ]
+      ]
+    },
+    {
+      "name": "limit per item",
+      "limitPerItem": 100,
+      "steps": [
+        [
+          "insert",
+          "dirt",
+          64,
+          64
+        ],
+        [
+          "insert",
+          "dirt",
+          64,
+          36
+        ],
+        [
+          "insert",
+          "stone",
+          64,
+          64
+        ],
+        [
+          "expect",
+          {
+            "dirt": 100,
+            "stone": 64
+          }
+        ]
+      ]
+    },
+    {
+      "name": "limit in total",
+      "limitTotal": 100,
+      "steps": [
+        [
+          "insert",
+          "dirt",
+          64,
+          64
+        ],
+        [
+          "insert",
+          "stone",
+          64,
+          36
+        ],
+        [
+          "insert",
+          "stone",
+          1,
+          0
+        ],
+        [
+          "expect",
+          {
+            "dirt": 64,
+            "stone": 36
+          }
+        ]
+      ]
+    },
+    {
+      "name": "invalid amounts take nothing",
+      "steps": [
+        [
+          "insert",
+          "dirt",
+          0,
+          0
+        ],
+        [
+          "insert",
+          "dirt",
+          -5,
+          0
+        ],
+        [
+          "extract",
+          "dirt",
+          0,
+          64,
+          0
+        ],
+        [
+          "expect",
+          {}
+        ]
+      ]
+    }
+  ],
+  "changeOrder": {
+    "description": "'last changed' counter: dirt inserted (1), stone inserted (2), dirt extracted (3) -> dirt is the most recent. A rejected insert does not count.",
+    "steps": [
+      [
+        "insert",
+        "dirt",
+        10,
+        10
+      ],
+      [
+        "insert",
+        "stone",
+        10,
+        10
+      ],
+      [
+        "extract",
+        "dirt",
+        1,
+        64,
+        1
+      ],
+      [
+        "insert",
+        "gravel",
+        0,
+        0
+      ]
+    ],
+    "expect": {
+      "dirt": 3,
+      "stone": 2
+    }
+  }
+}

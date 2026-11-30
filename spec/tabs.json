@@ -1,0 +1,97 @@
+{
+  "description": "Tabs. The mod derives flags for an item from vanilla tags and data components (block = it places a block; tool = mining tool (pickaxe/axe/shovel/hoe/shears tags); weapon = sword/spear/mace/trident/bow/crossbow; armor = equippable in a head/chest/legs/feet slot; food = has a food or consumable component, or is a potion; book = enchanted book). An item can be in several tabs. ALL shows everything; AUTO_STORE shows the rules, not items (never matches an item).",
+  "items": {
+    "dirt": [
+      "block"
+    ],
+    "pickaxe": [
+      "tool"
+    ],
+    "axe": [
+      "tool",
+      "weapon"
+    ],
+    "sword": [
+      "weapon"
+    ],
+    "helmet": [
+      "armor"
+    ],
+    "apple": [
+      "food"
+    ],
+    "potion": [
+      "food"
+    ],
+    "book": [
+      "book"
+    ],
+    "stick": [],
+    "melon": [
+      "block",
+      "food"
+    ]
+  },
+  "cases": [
+    {
+      "tab": "ALL",
+      "expect": [
+        "dirt",
+        "pickaxe",
+        "axe",
+        "sword",
+        "helmet",
+        "apple",
+        "potion",
+        "book",
+        "stick",
+        "melon"
+      ]
+    },
+    {
+      "tab": "BLOCKS",
+      "expect": [
+        "dirt",
+        "melon"
+      ]
+    },
+    {
+      "tab": "TOOLS",
+      "expect": [
+        "pickaxe",
+        "axe"
+      ]
+    },
+    {
+      "tab": "WEAPONS",
+      "expect": [
+        "axe",
+        "sword"
+      ]
+    },
+    {
+      "tab": "ARMOR",
+      "expect": [
+        "helmet"
+      ]
+    },
+    {
+      "tab": "FOOD",
+      "expect": [
+        "apple",
+        "potion",
+        "melon"
+      ]
+    },
+    {
+      "tab": "BOOKS",
+      "expect": [
+        "book"
+      ]
+    },
+    {
+      "tab": "AUTO_STORE",
+      "expect": []
+    }
+  ]
+}

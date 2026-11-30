@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "bottomless_pockets_test",
+	"version": "1.0.0",
+	"name": "Bottomless Pockets Tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-gametest": [
+			"io.github.jbtastic.bottomlesspockets.gametest.PocketGameTest"
+		],
+		"fabric-client-gametest": [
+			"io.github.jbtastic.bottomlesspockets.gametest.SmokeClientGameTest"
+		]
+	}
+}

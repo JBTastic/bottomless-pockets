@@ -1,0 +1,97 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+group = project.maven_group
+// Fabric version with the Minecraft version as build metadata, e.g. 1.0.0+mc26.3
+version = "${project.mod_version}+mc${project.minecraft_version}"
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	maven { name = 'Xander (YACL)'; url = 'https://maven.isxander.dev/releases' }
+	maven { name = 'TerraformersMC (Mod Menu)'; url = 'https://maven.terraformersmc.com/releases' }
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"bottomless_pockets" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "bottomless_pockets_test"
+		enableGameTests = true
+		enableClientGameTests = true
+		eula = true // Minecraft EULA for the test server
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Config screen: YACL (required), Mod Menu (optional, only an entry in the mod list)
+	implementation "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	// For testing the finished jar (runProductionClientGameTest)
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods "dev.isxander:yet-another-config-lib:${project.yacl_version}"
+
+	// ship core as jar-in-jar
+	implementation project(':core')
+	include project(':core')
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+// File name shows the Minecraft version and loader at a glance: bottomless-pockets-1.0.0-mc26.3-fabric.jar
+// ("+" is avoided in file names because GitHub release assets rename it)
+def releaseName = "${project.archives_base_name}-${project.mod_version}-mc${project.minecraft_version}-fabric"
+
+jar {
+	archiveFileName = "${releaseName}.jar"
+	from(rootProject.file("../LICENSE")) {
+		rename { "${it}_bottomless-pockets" }
+	}
+}
+
+sourcesJar {
+	archiveFileName = "${releaseName}-sources.jar"
+}
+
+// Client gametests with the finished jar instead of the dev environment (checks jar-in-jar and dependencies)
+tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	jvmArgs.add("-Dfabric.client.gametest")
+	useXVFB = true
+}

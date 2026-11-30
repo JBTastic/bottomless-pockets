@@ -1,0 +1,103 @@
+{
+  "description": "Sorting the sidebar. Fields of an entry: id (namespace:path), name (display name), amount, changed (last changed counter). Orders: AMOUNT (largest first), NAME (A-Z, case-insensitive), RECENT (largest 'changed' first), MOD (by id: namespace, then path). Ties are broken by id A-Z, then name A-Z (case-insensitive), so the order is stable. 'reversed' flips the whole resulting order.",
+  "entries": {
+    "dirt": {
+      "id": "minecraft:dirt",
+      "name": "Dirt",
+      "amount": 500,
+      "changed": 3
+    },
+    "stone": {
+      "id": "minecraft:stone",
+      "name": "Stone",
+      "amount": 64,
+      "changed": 5
+    },
+    "cog": {
+      "id": "create:cogwheel",
+      "name": "Cogwheel",
+      "amount": 64,
+      "changed": 1
+    },
+    "apple": {
+      "id": "minecraft:apple",
+      "name": "apple",
+      "amount": 2,
+      "changed": 4
+    },
+    "named": {
+      "id": "minecraft:dirt",
+      "name": "Best Dirt",
+      "amount": 1,
+      "changed": 2
+    }
+  },
+  "cases": [
+    {
+      "order": "AMOUNT",
+      "reversed": false,
+      "expect": [
+        "dirt",
+        "cog",
+        "stone",
+        "apple",
+        "named"
+      ]
+    },
+    {
+      "order": "AMOUNT",
+      "reversed": true,
+      "expect": [
+        "named",
+        "apple",
+        "stone",
+        "cog",
+        "dirt"
+      ]
+    },
+    {
+      "order": "NAME",
+      "reversed": false,
+      "expect": [
+        "apple",
+        "named",
+        "cog",
+        "dirt",
+        "stone"
+      ]
+    },
+    {
+      "order": "NAME",
+      "reversed": true,
+      "expect": [
+        "stone",
+        "dirt",
+        "cog",
+        "named",
+        "apple"
+      ]
+    },
+    {
+      "order": "RECENT",
+      "reversed": false,
+      "expect": [
+        "stone",
+        "apple",
+        "dirt",
+        "named",
+        "cog"
+      ]
+    },
+    {
+      "order": "MOD",
+      "reversed": false,
+      "expect": [
+        "cog",
+        "apple",
+        "named",
+        "dirt",
+        "stone"
+      ]
+    }
+  ]
+}

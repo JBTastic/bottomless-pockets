@@ -1,0 +1,95 @@
+{
+  "description": "Sidebar layout in GUI pixels. Inputs: screen width, the container's left and right edge (x), side (RIGHT/LEFT). The sidebar is placed in the free space on that side with a margin of 4 px to the container and 2 px to the screen edge. Cell size 18, frame 7 px on both sides + scrollbar 8 px (only width matters here): width(columns) = 7 + 18 * columns + 8 + 7 = 22 + 18 * columns. Columns: as many as fit, at most 9, at least 2; if not even 2 fit, the sidebar is hidden (columns 0). Right: x = right + 4; left: x = left - 4 - width.",
+  "constants": {
+    "margin": 4,
+    "edge": 2,
+    "cell": 18,
+    "frame": 7,
+    "scrollbar": 8,
+    "minColumns": 2,
+    "maxColumns": 9
+  },
+  "cases": [
+    {
+      "screen": 480,
+      "left": 152,
+      "right": 328,
+      "side": "RIGHT",
+      "columns": 6,
+      "x": 332,
+      "width": 130
+    },
+    {
+      "screen": 480,
+      "left": 152,
+      "right": 328,
+      "side": "LEFT",
+      "columns": 6,
+      "x": 18,
+      "width": 130
+    },
+    {
+      "screen": 960,
+      "left": 392,
+      "right": 568,
+      "side": "RIGHT",
+      "columns": 9,
+      "x": 572,
+      "width": 184
+    },
+    {
+      "screen": 400,
+      "left": 112,
+      "right": 288,
+      "side": "RIGHT",
+      "columns": 4,
+      "x": 292,
+      "width": 94
+    },
+    {
+      "screen": 360,
+      "left": 92,
+      "right": 268,
+      "side": "RIGHT",
+      "columns": 3,
+      "x": 272,
+      "width": 76
+    },
+    {
+      "screen": 340,
+      "left": 82,
+      "right": 258,
+      "side": "RIGHT",
+      "columns": 3,
+      "x": 262,
+      "width": 76
+    },
+    {
+      "screen": 320,
+      "left": 72,
+      "right": 248,
+      "side": "RIGHT",
+      "columns": 2,
+      "x": 252,
+      "width": 58
+    },
+    {
+      "screen": 300,
+      "left": 62,
+      "right": 238,
+      "side": "RIGHT",
+      "columns": 0,
+      "x": 0,
+      "width": 0
+    },
+    {
+      "screen": 250,
+      "left": 37,
+      "right": 213,
+      "side": "RIGHT",
+      "columns": 0,
+      "x": 0,
+      "width": 0
+    }
+  ]
+}

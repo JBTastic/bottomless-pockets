@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "bottomless_pockets",
+	"version": "${version}",
+	"name": "Bottomless Pockets",
+	"description": "An infinite extra inventory for survival, shown as a sidebar on every container screen.",
+	"authors": ["JBTastic"],
+	"contact": {
+		"homepage": "https://github.com/JBTastic/bottomless-pockets",
+		"sources": "https://github.com/JBTastic/bottomless-pockets",
+		"issues": "https://github.com/JBTastic/bottomless-pockets/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/bottomless_pockets/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["io.github.jbtastic.bottomlesspockets.BottomlessPockets"],
+		"client": ["io.github.jbtastic.bottomlesspockets.client.BottomlessPocketsClient"],
+		"modmenu": ["io.github.jbtastic.bottomlesspockets.client.BottomlessPocketsModMenu"]
+	},
+	"mixins": [
+		"bottomless_pockets.mixins.json",
+		{"config": "bottomless_pockets.client.mixins.json", "environment": "client"}
+	],
+	"suggests": {
+		"modmenu": "*"
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"yet_another_config_lib_v3": ">=3.9.7"
+	}
+}

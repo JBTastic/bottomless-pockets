@@ -1,0 +1,28 @@
+{
+  "description": "Config file config/bottomless_pockets.json. Missing file or invalid JSON = all defaults. Unknown keys are ignored. A field with a wrong type or an invalid value keeps its default and adds one warning. Lists drop invalid entries (one warning each). 'expect' lists only fields that differ from the defaults.",
+  "defaults": {
+    "limitPerItem": 0,
+    "limitTotal": 0,
+    "blacklist": [],
+    "storeEverythingWhenFull": true,
+    "sidebarEnabled": true,
+    "sidebarSide": "RIGHT",
+    "showNotices": true,
+    "storeModifier": "CTRL",
+    "excludedScreens": []
+  },
+  "cases": [
+    {"name": "empty object", "json": "{}", "expect": {}, "warnings": 0},
+    {"name": "not JSON", "json": "{nope", "expect": {}, "warnings": 1},
+    {"name": "limits", "json": "{\"limitPerItem\": 1000, \"limitTotal\": 50000}", "expect": {"limitPerItem": 1000, "limitTotal": 50000}, "warnings": 0},
+    {"name": "negative limit", "json": "{\"limitPerItem\": -1}", "expect": {}, "warnings": 1},
+    {"name": "fractional limit", "json": "{\"limitTotal\": 1.5}", "expect": {}, "warnings": 1},
+    {"name": "blacklist with an invalid rule", "json": "{\"blacklist\": [\"minecraft:bedrock\", \"$x\", \"#minecraft:shulker_boxes\"]}", "expect": {"blacklist": ["minecraft:bedrock", "#minecraft:shulker_boxes"]}, "warnings": 1},
+    {"name": "booleans", "json": "{\"storeEverythingWhenFull\": false, \"sidebarEnabled\": false, \"showNotices\": false}", "expect": {"storeEverythingWhenFull": false, "sidebarEnabled": false, "showNotices": false}, "warnings": 0},
+    {"name": "boolean as string", "json": "{\"showNotices\": \"no\"}", "expect": {}, "warnings": 1},
+    {"name": "side and modifier", "json": "{\"sidebarSide\": \"left\", \"storeModifier\": \"ALT\"}", "expect": {"sidebarSide": "LEFT", "storeModifier": "ALT"}, "warnings": 0},
+    {"name": "unknown side", "json": "{\"sidebarSide\": \"top\"}", "expect": {}, "warnings": 1},
+    {"name": "excluded screens", "json": "{\"excludedScreens\": [\"com.example.SomeScreen\", 5]}", "expect": {"excludedScreens": ["com.example.SomeScreen"]}, "warnings": 1},
+    {"name": "unknown key", "json": "{\"foo\": 1}", "expect": {}, "warnings": 0}
+  ]
+}
