@@ -1,6 +1,6 @@
 {
 	"required": true,
-	"package": "io.github.jbtastic.bottomlesspockets.client.mixin",
+	"package": "de.jbtastic.bottomlesspockets.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AbstractContainerScreenAccessor"

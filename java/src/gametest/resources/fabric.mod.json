@@ -6,12 +6,12 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"io.github.jbtastic.bottomlesspockets.gametest.PocketGameTest"
+			"de.jbtastic.bottomlesspockets.gametest.PocketGameTest"
 		],
 		"fabric-client-gametest": [
-			"io.github.jbtastic.bottomlesspockets.gametest.SmokeClientGameTest",
-			"io.github.jbtastic.bottomlesspockets.gametest.SidebarClientGameTest",
-			"io.github.jbtastic.bottomlesspockets.gametest.ScreenshotClientGameTest"
+			"de.jbtastic.bottomlesspockets.gametest.SmokeClientGameTest",
+			"de.jbtastic.bottomlesspockets.gametest.SidebarClientGameTest",
+			"de.jbtastic.bottomlesspockets.gametest.ScreenshotClientGameTest"
 		]
 	}
 }

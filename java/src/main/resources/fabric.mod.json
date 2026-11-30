@@ -14,10 +14,10 @@
 	"icon": "assets/bottomless_pockets/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["io.github.jbtastic.bottomlesspockets.BottomlessPockets"],
-		"client": ["io.github.jbtastic.bottomlesspockets.client.BottomlessPocketsClient"],
-		"modmenu": ["io.github.jbtastic.bottomlesspockets.client.BottomlessPocketsModMenu"],
-		"jei_mod_plugin": ["io.github.jbtastic.bottomlesspockets.client.compat.JeiCompat"]
+		"main": ["de.jbtastic.bottomlesspockets.BottomlessPockets"],
+		"client": ["de.jbtastic.bottomlesspockets.client.BottomlessPocketsClient"],
+		"modmenu": ["de.jbtastic.bottomlesspockets.client.BottomlessPocketsModMenu"],
+		"jei_mod_plugin": ["de.jbtastic.bottomlesspockets.client.compat.JeiCompat"]
 	},
 	"mixins": [
 		"bottomless_pockets.mixins.json",

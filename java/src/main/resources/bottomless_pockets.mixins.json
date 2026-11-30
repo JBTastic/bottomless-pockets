@@ -1,6 +1,6 @@
 {
 	"required": true,
-	"package": "io.github.jbtastic.bottomlesspockets.mixin",
+	"package": "de.jbtastic.bottomlesspockets.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"ItemEntityMixin"
