@@ -100,3 +100,34 @@ tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.Client
 	jvmArgs.add("-Dfabric.client.gametest")
 	useXVFB = true
 }
+
+// Every nested jar needs a mod id of its own. Two mods shipping a library with the same id and
+// version make Fabric load only one copy, and the other mod then crashes at start-up.
+def checkNestedModIds = tasks.register('checkNestedModIds') {
+	def jarFile = tasks.named('jar').flatMap { it.archiveFile }
+	inputs.file(jarFile)
+	doLast {
+		def zip = new java.util.zip.ZipFile(jarFile.get().asFile)
+		try {
+			def nested = zip.entries().toList().findAll { it.name.startsWith('META-INF/jars/') && it.name.endsWith('.jar') }
+			nested.each { e ->
+				def inner = new java.util.zip.ZipInputStream(zip.getInputStream(e))
+				def entry
+				String id = null
+				while ((entry = inner.nextEntry) != null) {
+					if (entry.name == 'fabric.mod.json') {
+						id = new groovy.json.JsonSlurper().parse(inner).id
+						break
+					}
+				}
+				if (id == null || !id.contains('bottomlesspockets')) {
+					throw new GradleException("Nested jar ${e.name} has mod id '${id}', which other mods could share; it must contain 'bottomlesspockets'")
+				}
+				logger.lifecycle("nested ${e.name}: mod id ${id}")
+			}
+		} finally {
+			zip.close()
+		}
+	}
+}
+tasks.named('build') { dependsOn checkNestedModIds }

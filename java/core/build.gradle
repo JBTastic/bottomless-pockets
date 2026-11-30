@@ -2,7 +2,9 @@ plugins {
 	id 'java-library'
 }
 
-group = project.maven_group
+// Own group per mod: Loom derives the nested jar's mod id from it, and two mods with the
+// same id ("io_github_jbtastic_core") would make Fabric load only one of them.
+group = "${project.maven_group}.bottomlesspockets"
 version = project.mod_version
 
 repositories {
