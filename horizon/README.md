@@ -62,7 +62,8 @@ cd .. && ./build.sh            # both packages into dist/
 
 `cargo test` in `native/` (host tests, no game):
 
-- `actions::tests`: take, take half, take into the inventory, store carried, store slot (never
+- `actions::tests`: take, take half, take into a slot, take into the inventory, store carried,
+  store a parked stack, store slot (never
   result slots), store matching (Ctrl+double-click), store the main hand, limits, blacklist,
   auto-store rules and "inventory full", the pickup paths. Against a fake player (`PlayerSide`).
 - `hook_tests`: the hooks as the game calls them (`with_mods` + `dispatch_register_commands`,
@@ -74,6 +75,8 @@ cd .. && ./build.sh            # both packages into dist/
   back from real gzip streams with fixed and dynamic Huffman blocks), broken files kept aside,
   only changed data saved.
 - `net::tests`: every payload round-trips; enum values are their Java ordinals.
+- `client::cursor`: which inventory slot a take or a cursor stack goes through, the answer wait
+  before the mod's own clicks.
 - `client::geometry`, `client::sidebar::tests`: sidebar placement, hit testing, scrolling, widgets
   per tab, collapsed panel, drawing through a recording `DrawContext`, notices.
 - `tests`: the core copy equals `rust/core`, `spec/config.json`, language files equal Java's.
@@ -104,9 +107,9 @@ config keys, save data, packets' fields and order, language files) follows the J
 | Save file compression | deflate | gzip with stored (uncompressed) blocks; reads compressed files | the SDK has no compressor and a crate needs a launcher lock; Java reads these files |
 | Item stacks in packets | `ItemStack.STREAM_CODEC` | the stack's NBT (vanilla codec form) as bytes | payload codecs never see the game; only matters for a Fabric peer, which cannot connect to Horizon anyway |
 | Pickup into the pockets | mixin around `Inventory.add` | rules: after vanilla's add, the stored items come back out of the inventory in the same tick; full inventory: the part that did not fit (partial-pickup hook), or the whole stack before the pickup when nothing fits | Horizon has hooks before the touch and after the add, not around it |
-| Full inventory, singleplayer host | everything stored | stored when part of the stack fits; when nothing fits the items stay on the ground | the pre-pickup hook cannot read the stack for the player of an integrated server |
 | Everything stored before a pickup | pickup animation and statistic | the item entity is removed, no animation or statistic | the hook can only remove the entity |
-| Crafting table, merchant, anvil and other workstations | take/store work | the sidebar shows, but take, store and Ctrl+click do nothing | the API gives no menu handle for these (`container_menu` is `None`) |
+| Crafting table, merchant, anvil and other workstations | take/store work | take (stack, half, Shift), store from the cursor, Ctrl+click and Ctrl+double-click on inventory slots work; Ctrl+click on the workstation's own slots (crafting grid, anvil inputs, ...) does nothing | the API gives the server no menu handle for these (`container_menu` is `None`); the inventory slots are reached as the player's inventory instead |
+| Take onto and store from the cursor | the server moves the cursor stack | the client moves its cursor with vanilla clicks through a free main inventory slot (store: put the cursor stack down there, the server stores it from the slot; take: the server takes into an empty slot, the client picks it up from there a tick later). With no such slot, the server moves the cursor and the client follows with a Shift-click on an empty slot, whose answer corrects its cursor; a menu without any empty slot shows the old cursor until the next click | Horizon never sends the client a server's write to the cursor alone (only slot writes are synced), which left ghost stacks on the client's cursor |
 | Result slots | `ResultSlot`, `FurnaceResultSlot`, `MerchantResultSlot`, `ResultContainer` | crafting result backing, or a slot that takes nothing in (`mayPlace` false) | no slot classes in the API |
 | Search `#tag` | any part of a tag name (`#plank`) | whole tag names (`#planks`, `#minecraft:planks`) | the API cannot list an item's tags, only test one; rules (`#tag`) match exactly anyway |
 | `$tooltip` search, tooltips | all tooltip lines | the item's standard lines, without other mods' additions | the API's tooltip read |
@@ -119,6 +122,17 @@ config keys, save data, packets' fields and order, language files) follows the J
 | Admin inventory view | live chest view, every click works | left/right click swaps the cursor with the slot, Shift+click moves the stack to your inventory; refreshed every 10 ticks; no drag, number keys or double-click; your own inventory in that view does not react | clicks in a mod-opened menu move nothing; the mod moves items itself |
 | Log messages | SLF4J | standard error | no logger in the API |
 
-Not checked in the game: nothing here has run inside Horizon yet. The native package was not
-compiled by the launcher (`horizon-launcher native-build`), only type-checked and tested on the
-host against the pinned SDK crate; the wasm package was built with the pinned toolchain.
+Checked in the game: the wasm package on Horizon nightly `f1bb66f` (singleplayer, driven through
+`horizon-ctl`): store and take on the cursor, Shift-take, Ctrl+click and Ctrl+double-click in the
+inventory, a chest and a crafting table, search, tabs, sorting, collapse, scrolling with 550+
+item kinds, auto-store rules and "inventory full", the P key, every command, the admin view and
+saving across restarts. The native package was not compiled by the launcher
+(`horizon-launcher native-build`), only type-checked and tested on the host against the pinned SDK
+crate.
+
+Known Horizon behaviour the mod works around but cannot fix: a click that reaches the server in
+the same tick as a mod's write to a slot makes Horizon take the written slot as known to the
+client (`answer_click` records the whole menu as sent), so the client keeps the old stack there
+until the next correction. The mod's own clicks wait for the server's answer to its last request
+for that reason; a player's very quick click right after a sidebar action can still leave such a
+ghost slot.

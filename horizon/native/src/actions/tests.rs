@@ -193,6 +193,28 @@ impl PlayerSide for Player<'_> {
     fn take_main_hand(&mut self, n: u32) -> u32 {
         shrink(&mut self.inventory[0], n)
     }
+    fn inventory_slot(&mut self, index: usize) -> Option<ItemStack> {
+        self.inventory.get(index).cloned().flatten()
+    }
+    fn give_inventory_slot(&mut self, index: usize, key: &PocketKey, n: u32) -> u32 {
+        let max = self.world.facts.max_stack(key.stack());
+        match &mut self.inventory[index] {
+            slot @ None => {
+                let n = n.min(max);
+                *slot = key.to_stack(n);
+                n
+            }
+            Some(s) if key.matches(s) => {
+                let n = n.min(max - s.count());
+                s.grow(n).unwrap();
+                n
+            }
+            Some(_) => 0,
+        }
+    }
+    fn take_inventory_slot(&mut self, index: usize, n: u32) -> u32 {
+        shrink(&mut self.inventory[index], n)
+    }
 }
 
 fn config(limit_per_item: i64, blacklist: &[&str], full: bool) -> PocketsConfig {
@@ -402,4 +424,85 @@ fn pickup_paths_match_the_java_mixin() {
     // a whole pickup that no rule selects stays in the inventory
     let out = pickup_after_add(&world.facts, &mut data, &c, &dirt, 10, 0);
     assert_eq!(out, PickupOutcome::default());
+}
+
+#[test]
+fn take_into_slot_moves_what_take_would_put_on_the_cursor() {
+    let world = World::new();
+    let mut p = Player::new(&world);
+    let mut data = PocketData::new(0, 0);
+    let pearl = PocketKey::of(&world.stack("ender_pearl", 1));
+    data.storage_mut().insert(pearl.clone(), 100);
+    // empty cursor: a stack, or half of one
+    assert!(take_into_slot(&mut p, &mut data, &pearl, false, 12));
+    assert_eq!(p.inventory[12].as_ref().map(ItemStack::count), Some(16));
+    assert!(take_into_slot(&mut p, &mut data, &pearl, true, 13));
+    assert_eq!(p.inventory[13].as_ref().map(ItemStack::count), Some(8));
+    assert_eq!(data.storage().amount(&pearl), 76);
+    // the same item on the cursor: no more than it still holds (the client merges the two)
+    p.carried = Some(world.stack("ender_pearl", 10));
+    assert!(take_into_slot(&mut p, &mut data, &pearl, false, 14));
+    assert_eq!(p.inventory[14].as_ref().map(ItemStack::count), Some(6));
+    assert_eq!(data.storage().amount(&pearl), 70);
+    // another item on the cursor, an occupied or invalid slot: nothing
+    p.carried = Some(world.stack("dirt", 1));
+    assert!(!take_into_slot(&mut p, &mut data, &pearl, false, 15));
+    p.carried = None;
+    assert!(!take_into_slot(&mut p, &mut data, &pearl, false, 12));
+    assert!(!take_into_slot(&mut p, &mut data, &pearl, false, 36));
+    assert_eq!(data.storage().amount(&pearl), 70);
+    assert_eq!(p.carried, None);
+}
+
+#[test]
+fn store_parked_stores_only_the_parked_count() {
+    let world = World::new();
+    let mut p = Player::new(&world);
+    let mut data = PocketData::new(0, 0);
+    let c = PocketsConfig::DEFAULT;
+    // the client put 10 planks onto a slot that held 20
+    p.inventory[20] = Some(world.stack("oak_planks", 30));
+    let parked = world.stack("oak_planks", 10);
+    assert_eq!(store_parked(&mut p, &mut data, &c, 20, &parked), 10);
+    assert_eq!(p.inventory[20].as_ref().map(ItemStack::count), Some(20));
+    assert_eq!(amount(&world, &data, "oak_planks"), 10);
+    // another item there, an empty or invalid slot: nothing
+    assert_eq!(
+        store_parked(&mut p, &mut data, &c, 20, &world.stack("dirt", 5)),
+        0
+    );
+    assert_eq!(store_parked(&mut p, &mut data, &c, 21, &parked), 0);
+    assert_eq!(store_parked(&mut p, &mut data, &c, 40, &parked), 0);
+    // the blacklist still applies
+    let strict = config(0, &["#shulker_boxes"], true);
+    p.inventory[5] = Some(world.stack("shulker_box", 1));
+    assert_eq!(
+        store_parked(
+            &mut p,
+            &mut data,
+            &strict,
+            5,
+            &world.stack("shulker_box", 1)
+        ),
+        0
+    );
+    assert!(p.inventory[5].is_some());
+}
+
+#[test]
+fn store_matching_without_a_menu_sweeps_the_inventory() {
+    let world = World::new();
+    let mut p = Player::new(&world);
+    p.slots.clear();
+    let mut data = PocketData::new(0, 0);
+    let c = PocketsConfig::DEFAULT;
+    p.inventory[3] = Some(world.stack("dirt", 10));
+    p.inventory[30] = Some(world.stack("dirt", 5));
+    p.inventory[31] = Some(world.stack("oak_planks", 5));
+    assert!(!store_matching(&mut p, &mut data, &c, 3, None));
+    let reference = world.stack("dirt", 1);
+    assert!(store_matching(&mut p, &mut data, &c, 3, Some(&reference)));
+    assert_eq!(amount(&world, &data, "dirt"), 15);
+    assert_eq!(p.count("dirt"), 0);
+    assert_eq!(p.count("oak_planks"), 5);
 }

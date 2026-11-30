@@ -41,6 +41,15 @@ impl<'a> HostPlayer<'a> {
         self.player.container_menu(self.read())
     }
 
+    /// Main inventory slot `index` as a place: it does not need a menu handle, so it also works
+    /// in workstations, and its writes reach the client with the open menu's slot sync.
+    fn inventory_place(&self, index: usize) -> Option<ItemPlace> {
+        (index < crate::actions::INVENTORY_SLOTS).then(|| ItemPlace::PlayerSlot {
+            player: self.player.uuid(),
+            slot: index as i32,
+        })
+    }
+
     fn moved(&mut self, place: ItemPlace, resource: &ItemResource, n: u32, insert: bool) -> u32 {
         if n == 0 {
             return 0;
@@ -188,6 +197,25 @@ impl PlayerSide for HostPlayer<'_> {
         let place = ItemPlace::PlayerHand {
             player: self.player.uuid(),
             hand: Hand::Main,
+        };
+        self.moved(place, &ItemResource::of(&stack), n, false)
+    }
+
+    fn inventory_slot(&mut self, index: usize) -> Option<ItemStack> {
+        self.inventory_place(index)?.stack(self.host)
+    }
+
+    fn give_inventory_slot(&mut self, index: usize, key: &PocketKey, n: u32) -> u32 {
+        let Some(place) = self.inventory_place(index) else {
+            return 0;
+        };
+        self.moved(place, &ItemResource::of(key.stack()), n, true)
+    }
+
+    fn take_inventory_slot(&mut self, index: usize, n: u32) -> u32 {
+        let (Some(place), Some(stack)) = (self.inventory_place(index), self.inventory_slot(index))
+        else {
+            return 0;
         };
         self.moved(place, &ItemResource::of(&stack), n, false)
     }

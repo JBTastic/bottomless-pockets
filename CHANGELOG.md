@@ -16,8 +16,19 @@ release says which Minecraft version it is for.
 - Horizon: item tags are now checked through `registry_entry_in_tag`. `host.tags()` faulted in
   the WebAssembly client hooks, which stopped the whole mod: the sidebar vanished as soon as items
   were stored and the commands were "unknown".
-- Horizon: unchanged limitation, take and store still do nothing in workstations (crafting
-  table, merchant, anvil, ...).
+- Horizon: ghost items on the cursor. Horizon never sends the client a server's write to the
+  cursor, so after storing from the cursor the client still showed the stack there, and after a
+  take the cursor stayed empty until the next click made the item appear in a slot. The client
+  now moves its cursor itself with vanilla clicks through a free inventory slot (store: put the
+  stack down, the server stores it from the slot; take: the server takes into an empty slot and
+  the client picks it up); with no free slot a no-op click makes the server correct the cursor.
+  Also for a matching cursor stack on Ctrl+double-click.
+- Horizon: after Ctrl+click, a Ctrl+double-click right away could leave the first slot showing
+  its stack on the client although it was stored (Horizon took the slot as synced when a click
+  arrived in the same tick); the mod's own clicks now wait for the server's answer.
+- Horizon: take (stack, half, Shift), store from the cursor, Ctrl+click and Ctrl+double-click on
+  inventory slots now work in workstations (crafting table, merchant, anvil, ...); Ctrl+click on
+  the workstation's own slots still does nothing.
 
 ## [1.0.0] - 2026-11-30
 

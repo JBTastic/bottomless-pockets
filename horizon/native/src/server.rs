@@ -483,20 +483,23 @@ fn send_notice(host: &mut dyn ServerHost, player: PlayerRef, stack: &ItemStack, 
 pub fn handle_action(host: &mut dyn ServerHost, player: PlayerRef, request: &ActionRequest) {
     let uuid = player.uuid();
     let config = config_store::get();
-    let key = {
+    let stack = {
         let host_ref: &dyn Host = &*host;
-        request
-            .key
-            .as_ref()
-            .and_then(|k| k.stack(host_ref))
-            .map(|s| PocketKey::of(&s))
+        request.key.as_ref().and_then(|k| k.stack(host_ref))
     };
+    let key = stack.as_ref().map(PocketKey::of);
+    // TAKE_STACK, TAKE_HALF and STORE_CARRIED name a main inventory slot when it is not -1
+    let parked = usize::try_from(request.slot).ok();
     let toggled = with_data_out(host, uuid, |host, data| {
         let mut side = HostPlayer::new(host, player);
         match request.action {
             Action::TakeStack | Action::TakeHalf => {
                 if let Some(key) = &key {
-                    actions::take(&mut side, data, key, request.action == Action::TakeHalf);
+                    let half = request.action == Action::TakeHalf;
+                    match parked {
+                        Some(index) => actions::take_into_slot(&mut side, data, key, half, index),
+                        None => actions::take(&mut side, data, key, half),
+                    };
                 }
             }
             Action::TakeToInventory => {
@@ -504,9 +507,15 @@ pub fn handle_action(host: &mut dyn ServerHost, player: PlayerRef, request: &Act
                     actions::take_to_inventory(&mut side, data, key);
                 }
             }
-            Action::StoreCarried => {
-                actions::store_carried(&mut side, data, &config);
-            }
+            Action::StoreCarried => match (parked, &stack) {
+                (Some(index), Some(stack)) => {
+                    actions::store_parked(&mut side, data, &config, index, stack);
+                }
+                (Some(_), None) => {}
+                (None, _) => {
+                    actions::store_carried(&mut side, data, &config);
+                }
+            },
             Action::StoreSlot => {
                 actions::store_slot(&mut side, data, &config, request.slot);
             }

@@ -593,13 +593,21 @@ impl Client {
             && last == slot
             && now.saturating_sub(then) < DOUBLE_CLICK_MS
         {
-            self.send_action(host, Action::StoreMatching, Some(&reference), slot as i32);
+            self.outbox.push(Outgoing::StoreMatching {
+                reference,
+                slot: slot as i32,
+            });
             return Flow::Cancel;
         }
         if let Some(stack) = stack {
             let one = crate::items::PocketKey::of(&stack).stack().clone();
             self.last_store = Some((now, slot, one));
-            self.send_action(host, Action::StoreSlot, None, slot as i32);
+            // an inventory slot by its inventory index: that needs no menu handle on the
+            // server, so it also works in workstations
+            match inventory_index(host, slot) {
+                Some(inv) => self.send_action(host, Action::StoreCarried, Some(&stack), inv),
+                None => self.send_action(host, Action::StoreSlot, None, slot as i32),
+            }
             return Flow::Cancel;
         }
         Flow::Continue
@@ -816,7 +824,7 @@ impl Client {
             return;
         }
         if carried.is_some() && my >= f64::from(g.grid_top()) {
-            self.send_action(host, Action::StoreCarried, None, -1);
+            self.outbox.push(Outgoing::StoreCarried);
             return;
         }
         let scroll = sb.scroll;
@@ -828,14 +836,14 @@ impl Client {
         let key = self.sync.as_ref().expect("active").entries[visible[index]]
             .stack
             .clone();
-        let action = if (modifiers | host.modifiers().bits) & SHIFT != 0 {
-            Action::TakeToInventory
-        } else if button == 1 {
-            Action::TakeHalf
+        if (modifiers | host.modifiers().bits) & SHIFT != 0 {
+            self.send_action(host, Action::TakeToInventory, Some(&key), -1);
         } else {
-            Action::TakeStack
-        };
-        self.send_action(host, action, Some(&key), -1);
+            self.outbox.push(Outgoing::Take {
+                half: button == 1,
+                key,
+            });
+        }
     }
 
     fn add_rule_from_search(&mut self, host: &dyn ClientHost) {
@@ -942,6 +950,15 @@ fn modifier_down(modifier: StoreModifier, bits: u32) -> bool {
 fn carried(host: &dyn ClientHost) -> Option<ItemStack> {
     let menu = host.local_player()?.container_menu(host)?;
     menu.carried(host).flatten()
+}
+
+/// The main inventory index menu slot `slot` shows.
+fn inventory_index(host: &dyn ClientHost, slot: usize) -> Option<i32> {
+    let menu = host.local_player()?.container_menu(host)?;
+    super::cursor::inventory_slots(&menu.slot_kinds(host)?)
+        .into_iter()
+        .find(|&(menu_slot, _)| menu_slot == slot)
+        .map(|(_, inv)| inv as i32)
 }
 
 /// The menu slot under the mouse and its item.

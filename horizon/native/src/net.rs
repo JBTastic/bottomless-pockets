@@ -190,7 +190,19 @@ impl Action {
     ];
 }
 
-/// Client → server: an action; `key` for TAKE_*, `slot` for STORE_SLOT/STORE_MATCHING.
+/// Client → server: an action; `key` for TAKE_*, `slot` for STORE_SLOT/STORE_MATCHING (a menu
+/// slot).
+///
+/// Horizon only: a server's write to the cursor alone never reaches the client, so the client
+/// goes through a main inventory slot (0..36, 0..9 the hotbar), whose writes do. `slot` is then
+/// that slot instead of -1:
+/// - TAKE_STACK/TAKE_HALF: take into that empty slot; the client picks the stack up from there
+///   with a vanilla click.
+/// - STORE_CARRIED: store `key`'s count (`key` with its count) of its item from that slot: the
+///   cursor stack the client has put down there with a vanilla click, or the whole stack of a
+///   Ctrl+click on an inventory slot. Needs no menu handle, so it works in workstations too.
+///
+/// -1 keeps the Java meaning (the cursor), so either side may be older.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionRequest {
     pub action: Action,
@@ -340,6 +352,11 @@ mod tests {
             action: Action::StoreSlot,
             key: None,
             slot: 44,
+        });
+        round_trip(ActionRequest {
+            action: Action::TakeHalf,
+            key: Some(stack_bytes()),
+            slot: 35,
         });
         round_trip(ViewRequest {
             sort: SortOrder::Mod,
