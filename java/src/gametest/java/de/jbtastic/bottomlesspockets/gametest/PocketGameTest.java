@@ -72,6 +72,31 @@ public class PocketGameTest {
 	}
 
 	@GameTest
+	public void dropThrowsOneOrAStackFromThePlayer(GameTestHelper helper) {
+		ServerPlayer p = player(helper);
+		ItemStack pearl = new ItemStack(Items.ENDER_PEARL);
+		PocketManager.get(p).storage().insert(ItemKey.of(pearl), 20);
+		ItemEntity one = PocketActions.drop(p, pearl, 1);
+		helper.assertValueEqual(one.getItem().getCount(), 1, "Q: one");
+		helper.assertValueEqual(amount(p, pearl), 19L, "one less stored");
+		ItemEntity stack = PocketActions.drop(p, pearl, 64);
+		helper.assertValueEqual(stack.getItem().getCount(), 16, "Ctrl+Q: at most the item's stack size");
+		ItemEntity rest = PocketActions.drop(p, pearl, 64);
+		helper.assertValueEqual(rest.getItem().getCount(), 3, "Ctrl+Q: what is left");
+		helper.assertTrue(PocketActions.drop(p, pearl, 1) == null, "nothing stored: nothing thrown");
+		PocketManager.get(p).storage().insert(ItemKey.of(pearl), 5);
+		helper.assertTrue(PocketActions.drop(p, pearl, 0) == null, "no amount: nothing");
+		helper.assertValueEqual(amount(p, pearl), 5L, "only what was thrown left the storage");
+		for (ItemEntity e : List.of(one, stack, rest)) {
+			helper.assertTrue(p.equals(e.getOwner()), "thrown by the player");
+			helper.assertTrue(e.getDeltaMovement().horizontalDistanceSqr() > 0, "thrown, not dropped at the feet");
+			e.discard();
+		}
+		helper.assertValueEqual(p.getInventory().countItem(Items.ENDER_PEARL), 0, "nothing went into the inventory");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void neverStoresFromResultSlots(GameTestHelper helper) {
 		ServerPlayer p = player(helper);
 		// inventory menu: slot 0 = crafting result, 36 = first hotbar slot

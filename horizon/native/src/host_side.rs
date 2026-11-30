@@ -205,18 +205,23 @@ impl PlayerSide for HostPlayer<'_> {
         self.inventory_place(index)?.stack(self.host)
     }
 
-    fn give_inventory_slot(&mut self, index: usize, key: &PocketKey, n: u32) -> u32 {
-        let Some(place) = self.inventory_place(index) else {
-            return 0;
-        };
-        self.moved(place, &ItemResource::of(key.stack()), n, true)
-    }
-
     fn take_inventory_slot(&mut self, index: usize, n: u32) -> u32 {
         let (Some(place), Some(stack)) = (self.inventory_place(index), self.inventory_slot(index))
         else {
             return 0;
         };
         self.moved(place, &ItemResource::of(&stack), n, false)
+    }
+
+    fn throw(&mut self, key: &PocketKey, n: u32) -> u32 {
+        let Some(stack) = key.to_stack(n) else {
+            return 0;
+        };
+        match self.player.drop_stack(self.host, stack, true) {
+            Ok(None) => n,
+            // a mod refused the toss (`item_toss`): it comes back untouched
+            Ok(Some(back)) => n.saturating_sub(back.count()),
+            Err(_) => 0,
+        }
     }
 }

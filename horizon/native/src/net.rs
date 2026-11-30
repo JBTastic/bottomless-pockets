@@ -176,10 +176,12 @@ pub enum Action {
     StoreSlot,
     StoreMatching,
     ToggleAutoStore,
+    /// The drop key over a sidebar entry: throw `slot` of `key` (1, or a stack with Ctrl).
+    Drop,
 }
 
 impl Action {
-    pub const VALUES: [Action; 7] = [
+    pub const VALUES: [Action; 8] = [
         Action::TakeStack,
         Action::TakeHalf,
         Action::TakeToInventory,
@@ -187,22 +189,17 @@ impl Action {
         Action::StoreSlot,
         Action::StoreMatching,
         Action::ToggleAutoStore,
+        Action::Drop,
     ];
 }
 
-/// Client → server: an action; `key` for TAKE_*, `slot` for STORE_SLOT/STORE_MATCHING (a menu
-/// slot).
+/// Client → server: an action; `key` for TAKE_* and DROP, `slot` for STORE_SLOT/STORE_MATCHING (a
+/// menu slot) and the amount for DROP.
 ///
-/// Horizon only: a server's write to the cursor alone never reaches the client, so the client
-/// goes through a main inventory slot (0..36, 0..9 the hotbar), whose writes do. `slot` is then
-/// that slot instead of -1:
-/// - TAKE_STACK/TAKE_HALF: take into that empty slot; the client picks the stack up from there
-///   with a vanilla click.
-/// - STORE_CARRIED: store `key`'s count (`key` with its count) of its item from that slot: the
-///   cursor stack the client has put down there with a vanilla click, or the whole stack of a
-///   Ctrl+click on an inventory slot. Needs no menu handle, so it works in workstations too.
-///
-/// -1 keeps the Java meaning (the cursor), so either side may be older.
+/// Horizon only: STORE_CARRIED with a main inventory slot (0..36, 0..9 the hotbar) instead of -1
+/// stores `key`'s count (`key` with its count) of its item from that slot: the whole stack of a
+/// Ctrl+click on an inventory slot. Needs no menu handle, so it works in workstations too. -1
+/// keeps the Java meaning (the cursor).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionRequest {
     pub action: Action,

@@ -526,8 +526,12 @@ public final class Sidebar {
 	}
 
 	private boolean onKey(KeyEvent e) {
-		if (search == null || !search.isFocused() || !search.visible) {
+		if (search == null) {
 			return true;
+		}
+		if (!search.isFocused() || !search.visible) {
+			// the drop key over an entry throws one, with Ctrl a stack (vanilla's over a slot)
+			return !(Minecraft.getInstance().options.keyDrop.matches(e) && dropHovered(e.hasControlDown() || Minecraft.getInstance().hasControlDown()));
 		}
 		if (e.isEscape()) {
 			search.setFocused(false);
@@ -540,6 +544,22 @@ public final class Sidebar {
 		}
 		search.keyPressed(e);
 		return false; // typing must not close the screen (E) or trigger hotbar keys
+	}
+
+	/** Throws one of the entry under the mouse, or a stack; false over no entry. */
+	private boolean dropHovered(boolean stack) {
+		Payloads.Sync sync = ClientPockets.last();
+		if (!active() || collapsed || sync == null || sync.tab() == Tab.AUTO_STORE) {
+			return false;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		int index = entryAt(mc.mouseHandler.getScaledXPos(mc.getWindow()), mc.mouseHandler.getScaledYPos(mc.getWindow()));
+		if (index < 0) {
+			return false;
+		}
+		ItemStack key = visibleEntries().get(index).stack();
+		send(new Payloads.ActionRequest(Payloads.Action.DROP, key, stack ? key.getMaxStackSize() : 1));
+		return true;
 	}
 
 	private void cycleTab(int direction) {
@@ -595,6 +615,11 @@ public final class Sidebar {
 		int col = index % s.layout.columns();
 		int row = index / s.layout.columns();
 		return new int[] {s.layout.x() + FRAME + col * CELL + 9, s.gridTop() + row * CELL + 9};
+	}
+
+	/** The search text, kept across screens (for tests). */
+	public static String query() {
+		return query;
 	}
 
 	public static int[] searchCenter(AbstractContainerScreen<?> screen) {

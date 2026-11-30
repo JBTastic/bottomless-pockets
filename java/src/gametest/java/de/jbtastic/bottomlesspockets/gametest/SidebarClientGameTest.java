@@ -92,6 +92,57 @@ public class SidebarClientGameTest implements FabricClientGameTest {
 			check(stored(world, Items.OAK_PLANKS) == 1234 - 32, "right click on the only match takes half a stack");
 			click(context, first, InputConstants.MOUSE_BUTTON_LEFT);
 
+			// The drop key over an entry throws one, Ctrl+drop a stack; typing it in the search does not
+			long torches = stored(world, Items.TORCH);
+			double scale = context.computeOnClient(mc -> mc.getWindow().getGuiScale());
+			click(context, context.computeOnClient(mc -> Sidebar.searchCenter(screen)), InputConstants.MOUSE_BUTTON_LEFT);
+			context.getInput().pressKey(InputConstants.KEY_END);
+			for (int i = 0; i < 10; i++) {
+				context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+			}
+			context.getInput().typeChars("torch");
+			context.waitTicks(3);
+			// still focused, over the only match: Q is a letter
+			context.getInput().setCursorPos(first[0] * scale, first[1] * scale);
+			// a key press and its character, as the window sends them
+			context.getInput().pressKey(InputConstants.KEY_Q);
+			context.getInput().typeChars("q");
+			context.waitTicks(3);
+			check(stored(world, Items.TORCH) == torches, "Q in the search field throws nothing");
+			check(context.computeOnClient(mc -> Sidebar.query()).equals("torchq"), "Q in the search field types q");
+			context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitTicks(2);
+			check(context.computeOnClient(mc -> mc.gui.screen() == screen), "Escape only left the search field");
+			context.getInput().setCursorPos(first[0] * scale, first[1] * scale);
+			context.getInput().pressKey(InputConstants.KEY_Q);
+			context.waitTicks(5);
+			check(stored(world, Items.TORCH) == torches - 1, "Q over an entry throws one, now " + stored(world, Items.TORCH));
+			context.getInput().holdControl();
+			context.getInput().pressKey(InputConstants.KEY_Q);
+			context.getInput().releaseControl();
+			context.waitTicks(5);
+			check(stored(world, Items.TORCH) == torches - 1 - 64, "Ctrl+Q over an entry throws a stack, now " + stored(world, Items.TORCH));
+			check(context.computeOnClient(mc -> mc.gui.screen() == screen), "the drop key keeps the screen open");
+			int thrown = world.getServer().computeOnServer(s -> {
+				ServerPlayer p = player(s);
+				return p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+						p.getBoundingBox().inflate(8), e -> e.getItem().is(Items.TORCH))
+						.stream().mapToInt(e -> e.getItem().getCount()).sum();
+			});
+			check(thrown == 65, "65 torches lie in the world, were " + thrown);
+			world.getServer().runOnServer(s -> {
+				ServerPlayer p = player(s);
+				p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(8))
+						.forEach(net.minecraft.world.entity.Entity::discard);
+			});
+			click(context, context.computeOnClient(mc -> Sidebar.searchCenter(screen)), InputConstants.MOUSE_BUTTON_LEFT);
+			for (int i = 0; i < 10; i++) {
+				context.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+			}
+			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+			context.waitTicks(2);
+
 			// Ctrl+click on a hotbar slot stores its stack
 			world.getServer().runOnServer(s -> player(s).getInventory().setItem(0, new ItemStack(Items.GRAVEL, 20)));
 			context.waitTicks(3);

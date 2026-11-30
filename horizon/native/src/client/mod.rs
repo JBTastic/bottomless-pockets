@@ -70,14 +70,15 @@ impl ClientSync {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outgoing {
     Action(ActionRequest),
-    /// TAKE_STACK/TAKE_HALF of `key` onto the cursor, through a slot ([`cursor`]).
+    /// TAKE_STACK/TAKE_HALF of `key` onto the cursor, then the cursor's resync ([`cursor`]).
     Take {
         half: bool,
         key: ItemStack,
     },
-    /// Store the cursor stack, through a slot ([`cursor`]).
+    /// STORE_CARRIED, then the cursor's resync ([`cursor`]).
     StoreCarried,
-    /// STORE_MATCHING; a matching cursor stack is first put down into a slot ([`cursor`]).
+    /// STORE_MATCHING; with a matching cursor stack, the cursor's resync once it is answered
+    /// ([`cursor`]).
     StoreMatching {
         reference: ItemStack,
         slot: i32,
@@ -101,13 +102,11 @@ pub struct Client {
     pub collapsed: bool,
     /// Last modifier+click on a slot: time, slot, item (for the double click).
     pub last_store: Option<(u64, usize, ItemStack)>,
-    /// A take into a slot waiting to be clicked onto the cursor.
-    pub pickup: Option<cursor::PendingPickup>,
     /// The sync version when the last action went out, and the ticks since (see
     /// [`Client::waiting`]).
     pub awaiting: Option<(u64, u32)>,
-    /// A request on the cursor itself went out: correct the client's cursor once it is answered
-    /// ([`cursor::resync_cursor`]).
+    /// STORE_MATCHING with a cursor stack went out: correct the client's cursor once it is
+    /// answered ([`cursor::resync_cursor`]).
     pub resync: bool,
 }
 
@@ -122,7 +121,6 @@ impl Client {
         self.version += 1;
         self.notices.clear();
         self.outbox.clear();
-        self.pickup = None;
         self.awaiting = None;
         self.resync = false;
     }
@@ -191,69 +189,56 @@ pub fn on_notice(notice: net::Notice, cx: &mut dyn IPayloadContext) -> Result<()
     Ok(())
 }
 
-/// Client tick: the auto-store key, a pending pickup, then the queued requests. Clicks go out
-/// before the request that relies on them, in the same tick.
+/// Client tick: the auto-store key, a pending resync, then the queued requests.
+///
+/// A request on the cursor (take onto it, store from it) is followed in the same tick by a click
+/// that changes nothing, whose answer brings the server's cursor to the client ([`cursor`]). It
+/// waits until earlier actions are answered: a click that reaches the server in the tick an
+/// action wrote a slot hides that write from the client ([`Client::waiting`]). STORE_MATCHING
+/// writes slots itself, so its resync waits for its own answer.
 pub fn tick(host: &mut dyn ClientHost) {
     while host.consume_click(crate::MOD_ID, TOGGLE_KEY) {
         client().send_action(&*host, Action::ToggleAutoStore, None, -1);
     }
     let waiting = client().wait_tick();
     // the lock is never held while the game runs a click
-    let pending = client().pickup.take();
-    if let Some(pending) = pending {
-        let still = if waiting {
-            Some(pending)
-        } else {
-            cursor::advance(host, pending)
-        };
-        client().pickup = still;
-    }
     if !waiting && std::mem::take(&mut client().resync) {
         cursor::resync_cursor(host);
     }
     let mut outbox = std::mem::take(&mut client().outbox);
     let mut done = 0;
     for out in &outbox {
-        let clicks = match out {
+        let on_cursor = match out {
             Outgoing::Take { .. } | Outgoing::StoreCarried => true,
             Outgoing::StoreMatching { reference, .. } => cursor::carried(host)
                 .is_some_and(|c| crate::items::PocketKey::of(reference).matches(&c)),
             _ => false,
         };
-        if clicks && client().waiting() {
+        if on_cursor && client().waiting() {
             break;
         }
         done += 1;
         let request = match out.clone() {
             Outgoing::Action(r) => r,
-            Outgoing::Take { half, key } => take_request(host, half, &key),
-            Outgoing::StoreCarried => match cursor::park_cursor(host) {
-                Some((inv, parked)) => ActionRequest {
-                    action: Action::StoreCarried,
-                    key: StackBytes::of(&*host, &parked),
-                    slot: inv as i32,
+            Outgoing::Take { half, key } => ActionRequest {
+                action: if half {
+                    Action::TakeHalf
+                } else {
+                    Action::TakeStack
                 },
-                // no slot with room: the Java request on the cursor
-                None => {
-                    client().resync = true;
-                    ActionRequest {
-                        action: Action::StoreCarried,
-                        key: None,
-                        slot: -1,
-                    }
-                }
+                key: StackBytes::of(&*host, &key),
+                slot: -1,
             },
-            Outgoing::StoreMatching { reference, slot } => {
-                // the server stores a cursor stack it could not be put down from
-                if clicks && cursor::park_cursor(host).is_none() {
-                    client().resync = true;
-                }
-                ActionRequest {
-                    action: Action::StoreMatching,
-                    key: StackBytes::of(&*host, &reference),
-                    slot,
-                }
-            }
+            Outgoing::StoreCarried => ActionRequest {
+                action: Action::StoreCarried,
+                key: None,
+                slot: -1,
+            },
+            Outgoing::StoreMatching { reference, slot } => ActionRequest {
+                action: Action::StoreMatching,
+                key: StackBytes::of(&*host, &reference),
+                slot,
+            },
             Outgoing::View(r) => {
                 let _ = VIEW_TX.get().map(|tx| tx.send(host, &r).map(drop));
                 continue;
@@ -264,9 +249,17 @@ pub fn tick(host: &mut dyn ClientHost) {
             }
         };
         // a server without the mod: the sidebar is hidden anyway, nothing to do
-        if let Some(tx) = ACTION_TX.get() {
-            let _ = tx.send(host, &request);
-            client().sent_action();
+        let Some(tx) = ACTION_TX.get() else {
+            continue;
+        };
+        let _ = tx.send(host, &request);
+        client().sent_action();
+        if on_cursor {
+            if matches!(out, Outgoing::StoreMatching { .. }) {
+                client().resync = true;
+            } else {
+                cursor::resync_cursor(host);
+            }
         }
     }
     // what had to wait goes out first next tick
@@ -275,31 +268,6 @@ pub fn tick(host: &mut dyn ClientHost) {
     outbox.drain(..done);
     outbox.extend(newer);
     c.outbox = outbox;
-}
-
-/// A take onto the cursor: into a free inventory slot, picked up from there once it shows.
-fn take_request(host: &mut dyn ClientHost, half: bool, key: &ItemStack) -> ActionRequest {
-    let action = if half {
-        Action::TakeHalf
-    } else {
-        Action::TakeStack
-    };
-    let slot = match cursor::plan_take(&*host, key) {
-        Some((inv, pending)) => {
-            client().pickup = Some(pending);
-            inv as i32
-        }
-        // no empty slot: the Java request on the cursor
-        None => {
-            client().resync = true;
-            -1
-        }
-    };
-    ActionRequest {
-        action,
-        key: StackBytes::of(&*host, key),
-        slot,
-    }
 }
 
 #[cfg(test)]

@@ -4,6 +4,8 @@ import de.jbtastic.bottomlesspockets.config.ConfigManager;
 import de.jbtastic.bottomlesspockets.network.Payloads;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.FurnaceResultSlot;
 import net.minecraft.world.inventory.MerchantResultSlot;
@@ -46,6 +48,7 @@ public final class PocketActions {
 			case STORE_CARRIED -> storeCarried(player);
 			case STORE_SLOT -> storeSlot(player, r.slot());
 			case STORE_MATCHING -> storeMatching(player, r.slot(), r.key());
+			case DROP -> drop(player, r.key(), r.slot());
 			case TOGGLE_AUTO_STORE -> {
 				PocketData data = PocketManager.get(player);
 				data.setAutoStore(!data.autoStore());
@@ -79,6 +82,26 @@ public final class PocketActions {
 		}
 		menu.broadcastChanges();
 		PocketManager.markSync(player);
+	}
+
+	/**
+	 * Drop key over a sidebar entry: throws {@code count} of the item (1, or a stack with Ctrl), at
+	 * most a stack and what is stored, from the player as a menu's throw does. Returns the thrown
+	 * item, null when nothing was thrown.
+	 */
+	public static ItemEntity drop(ServerPlayer player, ItemStack keyStack, int count) {
+		if (keyStack.isEmpty() || count <= 0) {
+			return null;
+		}
+		ItemKey key = ItemKey.of(keyStack);
+		int max = key.maxStackSize();
+		long n = PocketManager.get(player).storage().extract(key, Math.min(count, max), max);
+		if (n <= 0) {
+			return null;
+		}
+		PocketManager.markSync(player);
+		// AbstractContainerMenu's THROW: Player.drop(stack, true, ...); the client predicted no swing
+		return player.drop(key.toStack((int) n), true, Prediction.SERVER_ONLY);
 	}
 
 	/** Takes a stack straight into the player's inventory; what does not fit goes back. */

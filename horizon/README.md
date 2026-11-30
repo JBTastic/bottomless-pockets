@@ -62,8 +62,8 @@ cd .. && ./build.sh            # both packages into dist/
 
 `cargo test` in `native/` (host tests, no game):
 
-- `actions::tests`: take, take half, take into a slot, take into the inventory, store carried,
-  store a parked stack, store slot (never
+- `actions::tests`: take, take half, take into the inventory, store carried, store an inventory
+  slot (Ctrl+click), drop (one, a stack, a refused toss), store slot (never
   result slots), store matching (Ctrl+double-click), store the main hand, limits, blacklist,
   auto-store rules and "inventory full", the pickup paths. Against a fake player (`PlayerSide`).
 - `hook_tests`: the hooks as the game calls them (`with_mods` + `dispatch_register_commands`,
@@ -75,8 +75,8 @@ cd .. && ./build.sh            # both packages into dist/
   back from real gzip streams with fixed and dynamic Huffman blocks), broken files kept aside,
   only changed data saved.
 - `net::tests`: every payload round-trips; enum values are their Java ordinals.
-- `client::cursor`: which inventory slot a take or a cursor stack goes through, the answer wait
-  before the mod's own clicks.
+- `client::cursor`, `client::tests`: the no-op click that resyncs the cursor (empty slot, full
+  menu), the answer wait before the mod's own clicks.
 - `client::geometry`, `client::sidebar::tests`: sidebar placement, hit testing, scrolling, widgets
   per tab, collapsed panel, drawing through a recording `DrawContext`, notices.
 - `tests`: the core copy equals `rust/core`, `spec/config.json`, language files equal Java's.
@@ -108,8 +108,9 @@ config keys, save data, packets' fields and order, language files) follows the J
 | Item stacks in packets | `ItemStack.STREAM_CODEC` | the stack's NBT (vanilla codec form) as bytes | payload codecs never see the game; only matters for a Fabric peer, which cannot connect to Horizon anyway |
 | Pickup into the pockets | mixin around `Inventory.add` | rules: after vanilla's add, the stored items come back out of the inventory in the same tick; full inventory: the part that did not fit (partial-pickup hook), or the whole stack before the pickup when nothing fits | Horizon has hooks before the touch and after the add, not around it |
 | Everything stored before a pickup | pickup animation and statistic | the item entity is removed, no animation or statistic | the hook can only remove the entity |
-| Crafting table, merchant, anvil and other workstations | take/store work | take (stack, half, Shift), store from the cursor, Ctrl+click and Ctrl+double-click on inventory slots work; Ctrl+click on the workstation's own slots (crafting grid, anvil inputs, ...) does nothing | the API gives the server no menu handle for these (`container_menu` is `None`); the inventory slots are reached as the player's inventory instead |
-| Take onto and store from the cursor | the server moves the cursor stack | the client moves its cursor with vanilla clicks through a free main inventory slot (store: put the cursor stack down there, the server stores it from the slot; take: the server takes into an empty slot, the client picks it up from there a tick later). With no such slot, the server moves the cursor and the client follows with a Shift-click on an empty slot, whose answer corrects its cursor; a menu without any empty slot shows the old cursor until the next click | Horizon never sends the client a server's write to the cursor alone (only slot writes are synced), which left ghost stacks on the client's cursor |
+| Crafting table, merchant, anvil and other workstations | take/store work | Shift-take, Ctrl+click and Ctrl+double-click on inventory slots work; taking onto and storing from the cursor, and Ctrl+click on the workstation's own slots (crafting grid, anvil inputs, ...), do nothing | the API gives the server no menu handle for these (`container_menu` is `None`), so no cursor either; the inventory slots are reached as the player's inventory instead |
+| Take onto and store from the cursor | the server moves the cursor stack and syncs it | the server moves the cursor stack; the client then sends one click that changes nothing (a Shift-click on an empty slot; with every slot full, a double-click on a full main inventory slot, which collects nothing then), and Horizon's answer to it sets the client's cursor (one round trip, as on Java) | Horizon does not send `SetCursorItem` for a mod's write to the cursor (only slot writes are synced), which left ghost stacks on the client's cursor; `Clone` would need no slot but the client refuses it outside creative mode |
+| Drop key over the sidebar | the drop key as bound in Controls | always Q | the mod API answers `mapping()` only for movement, attack and use, so a mod cannot read the drop key's binding; the server throws through `PlayerRef::drop_stack` (`Player.drop`) |
 | Result slots | `ResultSlot`, `FurnaceResultSlot`, `MerchantResultSlot`, `ResultContainer` | crafting result backing, or a slot that takes nothing in (`mayPlace` false) | no slot classes in the API |
 | Search `#tag` | any part of a tag name (`#plank`) | whole tag names (`#planks`, `#minecraft:planks`) | the API cannot list an item's tags, only test one; rules (`#tag`) match exactly anyway |
 | `$tooltip` search, tooltips | all tooltip lines | the item's standard lines, without other mods' additions | the API's tooltip read |
@@ -123,8 +124,9 @@ config keys, save data, packets' fields and order, language files) follows the J
 | Log messages | SLF4J | standard error | no logger in the API |
 
 Checked in the game: the wasm package on Horizon nightly `f1bb66f` (singleplayer, driven through
-`horizon-ctl`): store and take on the cursor, Shift-take, Ctrl+click and Ctrl+double-click in the
-inventory, a chest and a crafting table, search, tabs, sorting, collapse, scrolling with 550+
+`horizon-ctl`): store and take on the cursor (also with a full inventory, a completely full chest
+and rapid clicks), Shift-take, Ctrl+click and Ctrl+double-click in the inventory, a chest and a
+crafting table, Q and Ctrl+Q over the sidebar (and Q typed into the search), search, tabs, sorting, collapse, scrolling with 550+
 item kinds, auto-store rules and "inventory full", the P key, every command, the admin view and
 saving across restarts. The native package was not compiled by the launcher
 (`horizon-launcher native-build`), only type-checked and tested on the host against the pinned SDK

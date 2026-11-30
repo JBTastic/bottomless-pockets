@@ -37,13 +37,14 @@ pub trait PlayerSide {
     fn take_main_hand(&mut self, n: u32) -> u32;
     /// Main inventory slot `index` (0..36, 0..9 the hotbar), whatever menu is open.
     fn inventory_slot(&mut self, index: usize) -> Option<ItemStack>;
-    /// Puts up to `n` of `key` into main inventory slot `index`.
-    fn give_inventory_slot(&mut self, index: usize, key: &PocketKey, n: u32) -> u32;
     /// Takes up to `n` out of main inventory slot `index`.
     fn take_inventory_slot(&mut self, index: usize, n: u32) -> u32;
+    /// `Player.drop(stack, false, true)`: throws `n` of `key` from the player as the drop key
+    /// does. Returns how many are in the world (none when a mod refused the toss).
+    fn throw(&mut self, key: &PocketKey, n: u32) -> u32;
 }
 
-/// Main inventory slots (hotbar included) a client may name for a take or a parked cursor stack.
+/// Main inventory slots (hotbar included) a client may name for a Ctrl+click store.
 pub const INVENTORY_SLOTS: usize = 36;
 
 /// Rule-facing info of a stack: tag candidates are the tags the player's rules and the
@@ -144,30 +145,27 @@ pub fn take(side: &mut dyn PlayerSide, data: &mut PocketData, key: &PocketKey, h
     given > 0
 }
 
-/// The same take as [`take`], but into the empty main inventory slot `index`, from where the
-/// client picks it up with a vanilla click: a write to the cursor alone never reaches the
-/// client, a slot's does. The amount is the one `take` would put onto the cursor.
-pub fn take_into_slot(
+/// Drop key over a sidebar entry: throws `count` of `key` (1, or a stack with Ctrl), at most a
+/// stack and what is stored, from the player as vanilla's drop key does. What is not thrown
+/// goes back. Returns how many were thrown.
+pub fn drop_stored(
     side: &mut dyn PlayerSide,
     data: &mut PocketData,
     key: &PocketKey,
-    half: bool,
-    index: usize,
-) -> bool {
-    if index >= INVENTORY_SLOTS || side.inventory_slot(index).is_some() {
-        return false;
-    }
+    count: i64,
+) -> u32 {
     let max = side.facts().max_stack(key.stack()).max(1);
-    let Some(want) = take_amount(side, data, key, half) else {
-        return false;
-    };
+    let want = count.clamp(0, i64::from(max));
+    if want == 0 {
+        return 0;
+    }
     let n = data.storage_mut().extract(key, want, max as i32) as u32;
     if n == 0 {
-        return false;
+        return 0;
     }
-    let given = side.give_inventory_slot(index, key, n).min(n);
-    put_back(data, key, n - given);
-    given > 0
+    let thrown = side.throw(key, n).min(n);
+    put_back(data, key, n - thrown);
+    thrown
 }
 
 /// Takes a stack straight into the player's inventory; what does not fit goes back.
@@ -208,11 +206,10 @@ pub fn store_carried(
     taken
 }
 
-/// Stores `parked`'s count of its item from main inventory slot `index`, no more: a cursor stack
-/// the client first put down there with a vanilla click (see [`take_into_slot`] for why), where
-/// the slot may have held some of the item already, or a Ctrl+click on an inventory slot (the
-/// whole stack). It needs no menu handle, so it also works in workstations.
-pub fn store_parked(
+/// Stores `parked`'s count of its item from main inventory slot `index`, no more: a Ctrl+click
+/// on an inventory slot (the whole stack as the client saw it). It needs no menu handle, so it
+/// also works in workstations.
+pub fn store_inventory_slot(
     side: &mut dyn PlayerSide,
     data: &mut PocketData,
     config: &PocketsConfig,
@@ -292,7 +289,7 @@ pub fn store_matching(
         let mut changed = false;
         for slot in 0..INVENTORY_SLOTS {
             if let Some(stack) = side.inventory_slot(slot).filter(|s| key.matches(s)) {
-                changed |= store_parked(side, data, config, slot, &stack) > 0;
+                changed |= store_inventory_slot(side, data, config, slot, &stack) > 0;
             }
         }
         return changed;

@@ -670,13 +670,23 @@ impl Client {
         Flow::Cancel
     }
 
-    pub fn key_pressed(&mut self, host: &dyn ClientHost, key: &str, modifiers: u32) -> Flow {
+    pub fn key_pressed(
+        &mut self,
+        host: &dyn ClientHost,
+        screen: &ScreenView<'_>,
+        key: &str,
+        modifiers: u32,
+    ) -> Flow {
         if !self.active() {
             return Flow::Continue;
         }
         let auto = self.sync.as_ref().is_some_and(|s| s.tab == Tab::AutoStore);
         let sb = self.sidebar.as_mut().expect("active");
         if !sb.search_focused() {
+            // the drop key over an entry throws one, with Ctrl a stack (vanilla's over a slot)
+            if !auto && !self.collapsed && is_drop_key(host, key) {
+                return self.drop_hovered(host, screen.mouse, modifiers);
+            }
             return Flow::Continue;
         }
         if key == "key.keyboard.escape" {
@@ -692,6 +702,31 @@ impl Client {
             self.search_changed();
         }
         // typing must not close the screen (E) or trigger hotbar keys
+        Flow::Cancel
+    }
+
+    /// The drop key: throws one of the entry under the mouse, with Ctrl a stack. Over no entry
+    /// the key goes on to the screen.
+    fn drop_hovered(&mut self, host: &dyn ClientHost, mouse: [f32; 2], modifiers: u32) -> Flow {
+        let visible = self.visible(host);
+        let sb = self.sidebar.as_ref().expect("active");
+        let Some(index) = sb.geometry.entry_at(
+            f64::from(mouse[0]),
+            f64::from(mouse[1]),
+            sb.scroll,
+            visible.len(),
+        ) else {
+            return Flow::Continue;
+        };
+        let stack = self.sync.as_ref().expect("active").entries[visible[index]]
+            .stack
+            .clone();
+        let count = if (modifiers | host.modifiers().bits) & CONTROL != 0 {
+            items::ItemFacts::max_stack(&items::HostFacts(host), &stack).max(1) as i32
+        } else {
+            1
+        };
+        self.send_action(host, Action::Drop, Some(&stack), count);
         Flow::Cancel
     }
 
@@ -937,6 +972,32 @@ fn tooltip_lines(host: &dyn ClientHost, stack: &ItemStack) -> Vec<String> {
             _ => None,
         })
         .collect()
+}
+
+/// Whether `key` (vanilla's key name, `key.keyboard.q`) is the key the drop mapping is bound
+/// to. The API names the bound key only as Controls shows it, so both are compared as shown;
+/// Q when the mapping cannot be read.
+fn is_drop_key(host: &dyn ClientHost, key: &str) -> bool {
+    let bound = host
+        .mapping("key.drop")
+        .ok()
+        .flatten()
+        .and_then(|m| host.text_string(&m.label).ok());
+    match bound {
+        Some(bound) => key_label(host, key).is_some_and(|shown| shown.eq_ignore_ascii_case(&bound)),
+        None => key == "key.keyboard.q",
+    }
+}
+
+/// A key as Controls shows it: its translation (`Delete`), or a letter key's letter (`Q`).
+fn key_label(host: &dyn ClientHost, key: &str) -> Option<String> {
+    let shown = host.text_string(&Text::translate(key, Vec::new())).ok()?;
+    if shown != key {
+        return Some(shown);
+    }
+    key.strip_prefix("key.keyboard.")
+        .filter(|k| k.chars().count() == 1)
+        .map(str::to_uppercase)
 }
 
 fn modifier_down(modifier: StoreModifier, bits: u32) -> bool {

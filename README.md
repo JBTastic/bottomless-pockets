@@ -85,6 +85,8 @@ no take/store in crafting tables and other workstations; …), all listed in
 | Store what's on the cursor | click anywhere on the sidebar grid |
 | Store a stack from a slot | **Ctrl** + click the slot (key configurable) |
 | Store all stacks of that item | **Ctrl** + double-click |
+| Drop one of an item | **Q** (the drop key) over it in the sidebar |
+| Drop a stack of an item | **Ctrl + Q** over it |
 | Scroll | mouse wheel over the sidebar |
 | Switch tab | tab button (Shift-click: backwards) |
 | Sort | sort button: amount → name → recently added → mod (Shift-click: reverse) |

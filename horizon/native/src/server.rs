@@ -488,7 +488,7 @@ pub fn handle_action(host: &mut dyn ServerHost, player: PlayerRef, request: &Act
         request.key.as_ref().and_then(|k| k.stack(host_ref))
     };
     let key = stack.as_ref().map(PocketKey::of);
-    // TAKE_STACK, TAKE_HALF and STORE_CARRIED name a main inventory slot when it is not -1
+    // STORE_CARRIED names a main inventory slot when it is not -1 (Ctrl+click)
     let parked = usize::try_from(request.slot).ok();
     let toggled = with_data_out(host, uuid, |host, data| {
         let mut side = HostPlayer::new(host, player);
@@ -496,10 +496,7 @@ pub fn handle_action(host: &mut dyn ServerHost, player: PlayerRef, request: &Act
             Action::TakeStack | Action::TakeHalf => {
                 if let Some(key) = &key {
                     let half = request.action == Action::TakeHalf;
-                    match parked {
-                        Some(index) => actions::take_into_slot(&mut side, data, key, half, index),
-                        None => actions::take(&mut side, data, key, half),
-                    };
+                    actions::take(&mut side, data, key, half);
                 }
             }
             Action::TakeToInventory => {
@@ -509,7 +506,7 @@ pub fn handle_action(host: &mut dyn ServerHost, player: PlayerRef, request: &Act
             }
             Action::StoreCarried => match (parked, &stack) {
                 (Some(index), Some(stack)) => {
-                    actions::store_parked(&mut side, data, &config, index, stack);
+                    actions::store_inventory_slot(&mut side, data, &config, index, stack);
                 }
                 (Some(_), None) => {}
                 (None, _) => {
@@ -522,6 +519,11 @@ pub fn handle_action(host: &mut dyn ServerHost, player: PlayerRef, request: &Act
             Action::StoreMatching => {
                 let reference = key.as_ref().map(|k| k.stack().clone());
                 actions::store_matching(&mut side, data, &config, request.slot, reference.as_ref());
+            }
+            Action::Drop => {
+                if let Some(key) = &key {
+                    actions::drop_stored(&mut side, data, key, i64::from(request.slot));
+                }
             }
             Action::ToggleAutoStore => {
                 data.set_auto_store(!data.auto_store());

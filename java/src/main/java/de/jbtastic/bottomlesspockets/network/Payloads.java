@@ -71,10 +71,15 @@ public final class Payloads {
 
 	/** What a click on the sidebar or a slot asks for. */
 	public enum Action {
-		TAKE_STACK, TAKE_HALF, TAKE_TO_INVENTORY, STORE_CARRIED, STORE_SLOT, STORE_MATCHING, TOGGLE_AUTO_STORE
+		TAKE_STACK, TAKE_HALF, TAKE_TO_INVENTORY, STORE_CARRIED, STORE_SLOT, STORE_MATCHING, TOGGLE_AUTO_STORE,
+		/** The drop key over a sidebar entry: throw {@code slot} of {@code key} (1, or a stack with Ctrl). */
+		DROP
 	}
 
-	/** Client → server: an action; {@code key} for TAKE_*, {@code slot} for STORE_SLOT/STORE_MATCHING. */
+	/**
+	 * Client → server: an action; {@code key} for TAKE_* and DROP, {@code slot} for
+	 * STORE_SLOT/STORE_MATCHING (a menu slot) and the amount for DROP.
+	 */
 	public record ActionRequest(Action action, ItemStack key, int slot) implements CustomPacketPayload {
 		public static final Type<ActionRequest> TYPE = id("action");
 		public static final StreamCodec<RegistryFriendlyByteBuf, ActionRequest> CODEC = StreamCodec.of((buf, p) -> {

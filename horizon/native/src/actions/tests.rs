@@ -83,6 +83,10 @@ pub struct Player<'a> {
     pub result: HashSet<usize>,
     pub carried: Option<ItemStack>,
     pub inventory: Vec<Option<ItemStack>>,
+    /// What [`PlayerSide::throw`] threw.
+    pub thrown: Vec<ItemStack>,
+    /// A mod cancels every toss.
+    pub refuse_toss: bool,
 }
 
 impl<'a> Player<'a> {
@@ -93,6 +97,8 @@ impl<'a> Player<'a> {
             result: HashSet::from([0]),
             carried: None,
             inventory: vec![None; 36],
+            thrown: Vec::new(),
+            refuse_toss: false,
         }
     }
 
@@ -196,24 +202,15 @@ impl PlayerSide for Player<'_> {
     fn inventory_slot(&mut self, index: usize) -> Option<ItemStack> {
         self.inventory.get(index).cloned().flatten()
     }
-    fn give_inventory_slot(&mut self, index: usize, key: &PocketKey, n: u32) -> u32 {
-        let max = self.world.facts.max_stack(key.stack());
-        match &mut self.inventory[index] {
-            slot @ None => {
-                let n = n.min(max);
-                *slot = key.to_stack(n);
-                n
-            }
-            Some(s) if key.matches(s) => {
-                let n = n.min(max - s.count());
-                s.grow(n).unwrap();
-                n
-            }
-            Some(_) => 0,
-        }
-    }
     fn take_inventory_slot(&mut self, index: usize, n: u32) -> u32 {
         shrink(&mut self.inventory[index], n)
+    }
+    fn throw(&mut self, key: &PocketKey, n: u32) -> u32 {
+        if self.refuse_toss {
+            return 0;
+        }
+        self.thrown.extend(key.to_stack(n));
+        n
     }
 }
 
@@ -427,57 +424,29 @@ fn pickup_paths_match_the_java_mixin() {
 }
 
 #[test]
-fn take_into_slot_moves_what_take_would_put_on_the_cursor() {
-    let world = World::new();
-    let mut p = Player::new(&world);
-    let mut data = PocketData::new(0, 0);
-    let pearl = PocketKey::of(&world.stack("ender_pearl", 1));
-    data.storage_mut().insert(pearl.clone(), 100);
-    // empty cursor: a stack, or half of one
-    assert!(take_into_slot(&mut p, &mut data, &pearl, false, 12));
-    assert_eq!(p.inventory[12].as_ref().map(ItemStack::count), Some(16));
-    assert!(take_into_slot(&mut p, &mut data, &pearl, true, 13));
-    assert_eq!(p.inventory[13].as_ref().map(ItemStack::count), Some(8));
-    assert_eq!(data.storage().amount(&pearl), 76);
-    // the same item on the cursor: no more than it still holds (the client merges the two)
-    p.carried = Some(world.stack("ender_pearl", 10));
-    assert!(take_into_slot(&mut p, &mut data, &pearl, false, 14));
-    assert_eq!(p.inventory[14].as_ref().map(ItemStack::count), Some(6));
-    assert_eq!(data.storage().amount(&pearl), 70);
-    // another item on the cursor, an occupied or invalid slot: nothing
-    p.carried = Some(world.stack("dirt", 1));
-    assert!(!take_into_slot(&mut p, &mut data, &pearl, false, 15));
-    p.carried = None;
-    assert!(!take_into_slot(&mut p, &mut data, &pearl, false, 12));
-    assert!(!take_into_slot(&mut p, &mut data, &pearl, false, 36));
-    assert_eq!(data.storage().amount(&pearl), 70);
-    assert_eq!(p.carried, None);
-}
-
-#[test]
-fn store_parked_stores_only_the_parked_count() {
+fn store_inventory_slot_stores_only_the_clicked_count() {
     let world = World::new();
     let mut p = Player::new(&world);
     let mut data = PocketData::new(0, 0);
     let c = PocketsConfig::DEFAULT;
-    // the client put 10 planks onto a slot that held 20
+    // the client saw 10 planks, the slot holds 30 by now
     p.inventory[20] = Some(world.stack("oak_planks", 30));
     let parked = world.stack("oak_planks", 10);
-    assert_eq!(store_parked(&mut p, &mut data, &c, 20, &parked), 10);
+    assert_eq!(store_inventory_slot(&mut p, &mut data, &c, 20, &parked), 10);
     assert_eq!(p.inventory[20].as_ref().map(ItemStack::count), Some(20));
     assert_eq!(amount(&world, &data, "oak_planks"), 10);
     // another item there, an empty or invalid slot: nothing
     assert_eq!(
-        store_parked(&mut p, &mut data, &c, 20, &world.stack("dirt", 5)),
+        store_inventory_slot(&mut p, &mut data, &c, 20, &world.stack("dirt", 5)),
         0
     );
-    assert_eq!(store_parked(&mut p, &mut data, &c, 21, &parked), 0);
-    assert_eq!(store_parked(&mut p, &mut data, &c, 40, &parked), 0);
+    assert_eq!(store_inventory_slot(&mut p, &mut data, &c, 21, &parked), 0);
+    assert_eq!(store_inventory_slot(&mut p, &mut data, &c, 40, &parked), 0);
     // the blacklist still applies
     let strict = config(0, &["#shulker_boxes"], true);
     p.inventory[5] = Some(world.stack("shulker_box", 1));
     assert_eq!(
-        store_parked(
+        store_inventory_slot(
             &mut p,
             &mut data,
             &strict,
@@ -505,4 +474,33 @@ fn store_matching_without_a_menu_sweeps_the_inventory() {
     assert_eq!(amount(&world, &data, "dirt"), 15);
     assert_eq!(p.count("dirt"), 0);
     assert_eq!(p.count("oak_planks"), 5);
+}
+
+#[test]
+fn drop_throws_one_or_a_stack_and_never_more_than_stored() {
+    let world = World::new();
+    let mut p = Player::new(&world);
+    let mut data = PocketData::new(0, 0);
+    let pearl = PocketKey::of(&world.stack("ender_pearl", 1));
+    data.storage_mut().insert(pearl.clone(), 20);
+    assert_eq!(drop_stored(&mut p, &mut data, &pearl, 1), 1);
+    assert_eq!(data.storage().amount(&pearl), 19);
+    // Ctrl: a stack, at most the item's stack size
+    assert_eq!(drop_stored(&mut p, &mut data, &pearl, 64), 16);
+    assert_eq!(data.storage().amount(&pearl), 3);
+    // less is stored than a stack
+    assert_eq!(drop_stored(&mut p, &mut data, &pearl, 64), 3);
+    assert_eq!(data.storage().amount(&pearl), 0);
+    assert_eq!(drop_stored(&mut p, &mut data, &pearl, 1), 0);
+    let counts: Vec<u32> = p.thrown.iter().map(ItemStack::count).collect();
+    assert_eq!(counts, vec![1, 16, 3]);
+    // nothing or a negative amount: nothing
+    data.storage_mut().insert(pearl.clone(), 5);
+    assert_eq!(drop_stored(&mut p, &mut data, &pearl, 0), 0);
+    assert_eq!(drop_stored(&mut p, &mut data, &pearl, -3), 0);
+    // a refused toss puts everything back
+    p.refuse_toss = true;
+    assert_eq!(drop_stored(&mut p, &mut data, &pearl, 64), 0);
+    assert_eq!(data.storage().amount(&pearl), 5);
+    assert_eq!(p.thrown.len(), 3);
 }

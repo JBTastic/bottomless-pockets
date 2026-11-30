@@ -303,7 +303,7 @@ impl Hooks for Mod {
         host: &dyn ClientHost,
         event: &mut ScreenKeyPressedPreEvent<'_>,
     ) -> Flow {
-        client::client().key_pressed(host, event.key, event.modifiers)
+        client::client().key_pressed(host, event.screen, event.key, event.modifiers)
     }
 
     fn screen_char_typed_pre(

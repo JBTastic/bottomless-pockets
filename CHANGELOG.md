@@ -5,6 +5,9 @@ release says which Minecraft version it is for.
 
 ## [1.1.0] - unreleased
 
+- Drop key over the sidebar, as over a slot: **Q** (the drop key) on a stored item throws one
+  of it from the player, **Ctrl+Q** a stack (or what is left). Typing in the search field is
+  unaffected. On Horizon it is always Q: the mod API does not tell a mod the drop key's binding.
 - Commands restructured like Borrowed Wings:
   - `/pockets` (everyone) shows the list as before plus a line with auto-store on/off and the
     rule mode; `store`, `autostore [on|off]`, `rules`, `rule add|remove`, `mode` are unchanged.
@@ -16,19 +19,21 @@ release says which Minecraft version it is for.
 - Horizon: item tags are now checked through `registry_entry_in_tag`. `host.tags()` faulted in
   the WebAssembly client hooks, which stopped the whole mod: the sidebar vanished as soon as items
   were stored and the commands were "unknown".
-- Horizon: ghost items on the cursor. Horizon never sends the client a server's write to the
-  cursor, so after storing from the cursor the client still showed the stack there, and after a
-  take the cursor stayed empty until the next click made the item appear in a slot. The client
-  now moves its cursor itself with vanilla clicks through a free inventory slot (store: put the
-  stack down, the server stores it from the slot; take: the server takes into an empty slot and
-  the client picks it up); with no free slot a no-op click makes the server correct the cursor.
-  Also for a matching cursor stack on Ctrl+double-click.
+- Horizon: ghost items on the cursor. Horizon does not send `SetCursorItem` for a mod's write
+  to the cursor (only slot writes are synced), so after storing from the cursor the client still
+  showed the stack there, and after a take the cursor stayed empty until the next click made the
+  item appear in a slot. The server still writes the cursor, as in the Java mod; right after the
+  request the client now sends one click that changes nothing (a Shift-click on an empty slot,
+  or with every slot full a double-click on a full inventory slot), and Horizon's answer to that
+  click carries the server's cursor. No inventory slot is used on the way, so nothing ever shows
+  in a slot. Also for a matching cursor stack on Ctrl+double-click.
 - Horizon: after Ctrl+click, a Ctrl+double-click right away could leave the first slot showing
   its stack on the client although it was stored (Horizon took the slot as synced when a click
   arrived in the same tick); the mod's own clicks now wait for the server's answer.
-- Horizon: take (stack, half, Shift), store from the cursor, Ctrl+click and Ctrl+double-click on
-  inventory slots now work in workstations (crafting table, merchant, anvil, ...); Ctrl+click on
-  the workstation's own slots still does nothing.
+- Horizon: Shift-take, Ctrl+click and Ctrl+double-click on inventory slots now work in
+  workstations (crafting table, merchant, anvil, ...). Taking onto and storing from the cursor
+  there still does nothing (the API gives the server no cursor in these menus), nor does
+  Ctrl+click on the workstation's own slots.
 
 ## [1.0.0] - 2026-11-30
 
