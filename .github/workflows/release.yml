@@ -2,7 +2,7 @@
 # the Fabric jar and the two Horizon packages (WebAssembly and native .hmod).
 # The release title and notes name the Minecraft version and the Horizon build, and link the
 # required mods; the changes come from the matching section in CHANGELOG.md.
-# See docs/PLAN.md, section "Releases".
+# See CONTRIBUTING.md, section "Releases".
 name: Release
 
 on:

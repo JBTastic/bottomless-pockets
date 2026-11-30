@@ -33,17 +33,7 @@ that release names. Newer builds usually work too (`cargo horizon-mod fits <file
 <build>` checks a package against another build). Older builds are not supported: a mod version
 may use API calls or rely on fixes that an older build does not have.
 
-Moving the pin to a newer build (`<build>` is `nightly-YYYY-MM-DD`, `nightly` or a commit sha):
-
-```bash
-(cd horizon/native && cargo horizon-mod update --horizon <build>)   # prints what the move breaks
-(cd horizon/wasm && cargo horizon-mod update --horizon <build>)
-```
-
-Then install `cargo-horizon-mod` of the new commit (`cargo install ... --rev <sha>`,
-and the same sha in the build commands here and in the main README), run the tests, check the
-mod in the game, and name the new build in the CHANGELOG entry of the next release. CI builds its
-`cargo-horizon-mod` from the pin by itself.
+How to move the pin: [CONTRIBUTING.md](../CONTRIBUTING.md#horizon-pin).
 
 ### The cursor workaround
 
@@ -83,20 +73,8 @@ drift apart, and `tests::config_spec` runs `spec/config.json` against the change
 
 ## Building and testing
 
-```bash
-export HORIZON_SDK_BASE=https://horizon-mirror.nikitagrimm.de
-# cargo-horizon-mod of the pinned build, once:
-cargo install --locked --git https://github.com/rdbtCVS/horizon \
-    --rev f1bb66f353cf67f2aa4665293fc75c8d91186fc7 cargo-horizon-mod
-
-cd horizon/native
-cargo horizon-mod build    # fetches the SDK into .horizon/sdk/ and packs the native .hmod
-cargo test                 # host tests: FakeHost, dispatch_<hook>, spec files
-cargo clippy --all-targets -- -D warnings
-
-cd ..
-./build.sh                 # both packages -> horizon/dist/
-```
+The commands (SDK mirror, `cargo-horizon-mod` of the pinned build, `build.sh`, host tests,
+clippy) are in [CONTRIBUTING.md](../CONTRIBUTING.md#building).
 
 `build.sh` writes
 

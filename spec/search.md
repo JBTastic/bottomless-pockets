@@ -30,7 +30,7 @@ Empty input = everything.
 ## Auto-store rules (exact)
 
 Rules act permanently in the background on the server. That is why they are compared **exactly**,
-not by substring (decision F16b).
+not by substring.
 
 | Rule | Matches if … |
 |---|---|

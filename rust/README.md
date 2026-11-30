@@ -1,6 +1,4 @@
-# Bottomless Pockets for Horizon (Rust)
-
-Status: the core is used by the Horizon mod in `../horizon/` and ships with every release since 1.0.0.
+# Bottomless Pockets core in Rust
 
 - `core/`: the game-independent logic, a 1:1 port of `java/core` (storage with limits and
   overflow capping, search and auto-store rules, sorting, tabs, sidebar layout, amount format,
