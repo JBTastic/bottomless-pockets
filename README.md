@@ -4,13 +4,14 @@
 
 <p align="center">
 An infinite extra inventory for survival, right next to every chest, furnace and crafting table.<br>
-<b>Minecraft 26.3</b> · Fabric · client + server
+<b>Minecraft 26.3</b> · Fabric and Horizon · client + server
 </p>
 
 <p align="center">
 <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/download-latest%20release-2ea44f"></a>
 <img alt="Minecraft 26.3" src="https://img.shields.io/badge/Minecraft-26.3-62b47a">
 <img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric-dbd0b4">
+<img alt="Horizon" src="https://img.shields.io/badge/Horizon-wasm%20%7C%20native-5b6ee1">
 <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue">
 </p>
 
@@ -22,15 +23,19 @@ cobblestone and planks for you while you mine and build.
 
 ## Download
 
-| Minecraft | Loader | Mod version | Download |
-|---|---|---|---|
-| **26.3** | Fabric | 1.0.0 | coming soon on the [releases page](../../releases) |
+Every version comes in three files. Pick the one for your game:
 
-Every release is titled *"Bottomless Pockets X.Y.Z for Minecraft A.B"* and the file name contains
-the Minecraft version (`…-mc26.3-fabric.jar`), so you can always pick the newest file for your
+| Minecraft | Game / loader | File | Mod version | Download |
+|---|---|---|---|---|
+| **26.3** | Fabric (Java edition) | `bottomless-pockets-<version>-mc26.3-fabric.jar` | 1.0.0 | coming soon on the [releases page](../../releases) |
+| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), WebAssembly (recommended for Horizon) | `bottomless-pockets-<version>-mc26.3-horizon-wasm.hmod` | 1.0.0 | coming soon on the [releases page](../../releases) |
+| **26.3** | [Horizon](https://github.com/rdbtCVS/horizon), native | `bottomless-pockets-<version>-mc26.3-horizon-native.hmod` | 1.0.0 | coming soon on the [releases page](../../releases) |
+
+Every release is titled *"Bottomless Pockets X.Y.Z for Minecraft A.B"* and the file names contain
+the Minecraft version (`…-mc26.3-…`), so you can always pick the newest file for your
 game version. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-### Required mods
+### Required mods (Fabric)
 
 | Mod | Needed | Where |
 |---|---|---|
@@ -44,6 +49,8 @@ Always pick the version of each mod that matches your Minecraft version.
 
 ## Installation
 
+### Fabric
+
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.3.
 2. Put `bottomless-pockets-…-fabric.jar`, Fabric API and YACL into your `mods` folder.
 3. Start the game. In singleplayer that's all.
@@ -51,6 +58,22 @@ Always pick the version of each mod that matches your Minecraft version.
 **Servers:** the items live on the server, so the jar (plus Fabric API and YACL) must be in the
 server's `mods` folder too. Players without the mod can still join, they just don't see the
 sidebar. On a server without the mod the sidebar stays hidden.
+
+### Horizon
+
+Horizon is a Rust reimplementation of Minecraft with its own mods. No other mods are needed.
+
+- **WebAssembly (recommended):** put `bottomless-pockets-…-horizon-wasm.hmod` into the
+  `horizon-mods/` folder and enable it in `horizon-mods.txt` (or on the Mods page). It runs
+  sandboxed and needs no compiling.
+- **Native:** put `bottomless-pockets-…-horizon-native.hmod` into `horizon-native-mods/` and build
+  it in the Horizon launcher, which compiles it for your game (it asks before compiling native
+  code).
+
+As with Fabric, servers need the mod too. The Horizon version behaves like the Fabric one, with a
+few differences (no config screen: edit `config/bottomless_pockets.json`, which reloads on its own;
+no take/store in crafting tables and other workstations; …), all listed in
+[horizon/README.md](horizon/README.md#differences-from-the-fabric-mod).
 
 ## Using it
 
@@ -100,7 +123,7 @@ Your bottomless pockets are kept when you die.
 
 ## Configuration
 
-`/pockets` commands, the config screen (Mod Menu) and `config/bottomless_pockets.json`:
+`/pockets` commands, the config screen (Mod Menu, Fabric) and `config/bottomless_pockets.json`:
 
 - **Sidebar:** on/off, left or right side, store key (Ctrl/Alt/Shift), notices, screens where
   the sidebar should not appear.
@@ -122,9 +145,12 @@ Your bottomless pockets are kept when you die.
 | `/pockets admin <player> inventory` | OP | open the player's normal inventory |
 
 Data is stored per world in `<world>/data/bottomless_pockets/<player-uuid>.dat`, so admins can
-back up or edit it, also for offline players.
+back up or edit it, also for offline players. (Horizon's WebAssembly version keeps the same files
+in `<world>/horizon-mod-data/bottomless_pockets/`.)
 
 ## Building from source
+
+### Fabric
 
 Requirements: **JDK 25**.
 
@@ -138,9 +164,24 @@ xvfb-run -a ./gradlew runClientGameTest  # client game tests without a window (L
 The mod is then in `java/build/libs/bottomless-pockets-<version>-mc<minecraft>-fabric.jar`.
 README screenshots: `BP_SCREENSHOTS=$PWD/../docs/images xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest`.
 
+### Horizon
+
+Requirements: Rust, rustup and `cargo-horizon-mod` built from the Horizon commit the mod pins:
+
+```bash
+cargo install --locked --git https://github.com/rdbtCVS/horizon \
+  --rev f1bb66f353cf67f2aa4665293fc75c8d91186fc7 cargo-horizon-mod
+export HORIZON_SDK_BASE=https://horizon-mirror.nikitagrimm.de
+cd horizon/native && cargo horizon-mod build && cargo test   # fetches the SDK, host tests
+cd .. && ./build.sh                                          # both .hmod files into horizon/dist/
+```
+
+Details, tests and the differences to the Fabric mod: [horizon/README.md](horizon/README.md).
+
 Layout: `java/` is the Fabric mod (`core/` = game-independent logic: search, rules, storage,
 sorting), `spec/` holds language-independent test cases (JSON) for the Java tests and the Rust
-port in `rust/` (core logic only so far; a Horizon version will follow). Design notes are in
+port in `rust/` (the core logic), `horizon/` is the Horizon mod (native and WebAssembly packages
+from one source tree, with a copy of `rust/core`). Design notes are in
 [docs/PLAN.md](docs/PLAN.md). Releases are built by GitHub Actions when a tag `vX.Y.Z` is pushed.
 
 ## Credits

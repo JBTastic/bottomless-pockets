@@ -19,3 +19,5 @@ Minecraft **26.3**, Fabric (Java edition).
 - Never stores from result slots (crafting, furnace, trading...). Amounts up to 9.2 quintillion.
 - Config screen (YACL, Mod Menu), limits and a never-store list for servers, admin commands.
 - JEI moves its item list out of the sidebar's way.
+- Also for **Horizon** (Minecraft 26.3): a WebAssembly and a native package with the same
+  features; differences in [horizon/README.md](horizon/README.md#differences-from-the-fabric-mod).

@@ -48,3 +48,40 @@ jobs:
         run: |
           cargo test --locked
           cargo clippy --locked --all-targets -- -D warnings
+
+  # Horizon mod: host tests against the pinned SDK, then both .hmod packages. The SDK comes from
+  # the mirror through HORIZON_SDK_BASE, fetched by a cargo-horizon-mod built from the Horizon
+  # mirror at the commit the mod pins (cached, so it is compiled once per pin).
+  horizon:
+    runs-on: ubuntu-24.04
+    env:
+      HORIZON_SDK_BASE: https://horizon-mirror.nikitagrimm.de
+      HORIZON_REPO: https://github.com/rdbtCVS/horizon
+      HORIZON_COMMIT: f1bb66f353cf67f2aa4665293fc75c8d91186fc7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache cargo-horizon-mod
+        id: tool
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-horizon-mod
+          key: cargo-horizon-mod-${{ env.HORIZON_COMMIT }}
+      - name: Build cargo-horizon-mod from the mirror
+        if: steps.tool.outputs.cache-hit != 'true'
+        run: cargo install --locked --git "$HORIZON_REPO" --rev "$HORIZON_COMMIT" cargo-horizon-mod
+      - name: Fetch the SDK, tests and clippy
+        working-directory: horizon/native
+        run: |
+          cargo horizon-mod build
+          cargo test --locked
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Pack the native and build the wasm package
+        run: horizon/build.sh
+      - name: Check both packages
+        run: |
+          for f in horizon/dist/*.hmod; do cargo horizon-mod check "$f"; done
+      - name: Upload the .hmod files
+        uses: actions/upload-artifact@v4
+        with:
+          name: bottomless-pockets-horizon
+          path: horizon/dist/*.hmod

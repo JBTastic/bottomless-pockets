@@ -1,7 +1,7 @@
-# Release: push tag vX.Y.Z -> build + tests -> GitHub release with the jar attached.
-# The release title and notes name the Minecraft version and link the required mods; the
-# changes come from the matching section in CHANGELOG.md. Later the Horizon mod (.hmod) is
-# attached to the same release. See docs/PLAN.md, section "Publishing".
+# Release: push tag vX.Y.Z -> build + tests -> GitHub release with three files attached: the
+# Fabric jar and the Horizon packages (WebAssembly and native .hmod). The release title and notes
+# name the Minecraft version and link the required mods; the changes come from the matching
+# section in CHANGELOG.md. See docs/PLAN.md, section "Publishing".
 name: Release
 
 on:
@@ -12,7 +12,50 @@ permissions:
   contents: write
 
 jobs:
+  horizon:
+    runs-on: ubuntu-24.04
+    env:
+      HORIZON_SDK_BASE: https://horizon-mirror.nikitagrimm.de
+      HORIZON_REPO: https://github.com/rdbtCVS/horizon
+      HORIZON_COMMIT: f1bb66f353cf67f2aa4665293fc75c8d91186fc7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check version against the tag
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          for f in horizon/native/horizon-mod.toml horizon/wasm/horizon-mod.toml; do
+            V="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$f" | head -n 1)"
+            if [ "$TAG_VERSION" != "$V" ]; then
+              echo "Tag $GITHUB_REF_NAME does not match version = \"$V\" in $f" >&2
+              exit 1
+            fi
+          done
+      - name: Cache cargo-horizon-mod
+        id: tool
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-horizon-mod
+          key: cargo-horizon-mod-${{ env.HORIZON_COMMIT }}
+      - name: Build cargo-horizon-mod from the mirror
+        if: steps.tool.outputs.cache-hit != 'true'
+        run: cargo install --locked --git "$HORIZON_REPO" --rev "$HORIZON_COMMIT" cargo-horizon-mod
+      - name: Tests
+        working-directory: horizon/native
+        run: |
+          cargo horizon-mod build
+          cargo test --locked
+      - name: Build both packages
+        run: |
+          horizon/build.sh
+          for f in horizon/dist/*.hmod; do cargo horizon-mod check "$f"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-packages
+          path: horizon/dist/*.hmod
+          if-no-files-found: error
+
   release:
+    needs: horizon
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -51,8 +94,10 @@ jobs:
             echo "| File | For |"
             echo "|---|---|"
             echo "| \`bottomless-pockets-$VERSION-mc$MC-fabric.jar\` | Minecraft $MC, Fabric (Java edition) |"
+            echo "| \`bottomless-pockets-$VERSION-mc$MC-horizon-wasm.hmod\` | Minecraft $MC, [Horizon](https://github.com/rdbtCVS/horizon), WebAssembly: into \`horizon-mods/\`, enable in \`horizon-mods.txt\` (recommended) |"
+            echo "| \`bottomless-pockets-$VERSION-mc$MC-horizon-native.hmod\` | Minecraft $MC, Horizon, native: into \`horizon-native-mods/\`, built by the launcher |"
             echo
-            echo "### Requirements"
+            echo "### Requirements (Fabric)"
             echo
             echo "- [Fabric Loader](https://fabricmc.net/use/installer/) $LOADER or newer"
             echo "- [Fabric API](https://modrinth.com/mod/fabric-api) for $MC"
@@ -62,6 +107,8 @@ jobs:
             echo
             echo "Install on the **client and the server** (singleplayer: just your \`mods\` folder)."
             echo
+            echo "Horizon needs no other mods. Differences to the Fabric version: [horizon/README.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/horizon/README.md#differences-from-the-fabric-mod)."
+            echo
             echo "### Changes"
             awk -v v="$VERSION" '
               $0 ~ "^## \\[" v "\\]" { on = 1; next }
@@ -70,12 +117,18 @@ jobs:
             ' CHANGELOG.md
           } > release-notes.md
           cat release-notes.md
+      - uses: actions/download-artifact@v4
+        with:
+          name: horizon-packages
+          path: horizon-dist
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" java/build/libs/bottomless-pockets-*-fabric.jar \
+            horizon-dist/bottomless-pockets-*-horizon-wasm.hmod \
+            horizon-dist/bottomless-pockets-*-horizon-native.hmod \
             --title "Bottomless Pockets $VERSION for Minecraft $MC" \
             --notes-file release-notes.md \
             --latest
